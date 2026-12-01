@@ -1,0 +1,123 @@
+{
+  "contractName": "JumpaSavingsVault",
+  "compiler": "0.8.28+commit.7893614a.Emscripten.clang",
+  "abi": [
+    {
+      "inputs": [],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "InsufficientSavings",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NotOwner",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "NothingToSave",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "from",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "total",
+          "type": "uint256"
+        }
+      ],
+      "name": "Saved",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "to",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "total",
+          "type": "uint256"
+        }
+      ],
+      "name": "Withdrawn",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "deposit",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalSaved",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "withdraw",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x60a0604052348015600f57600080fd5b503360805260805161039d6100426000396000818160780152818160ee0152818161017501526101d6015261039d6000f3fe60806040526004361061003f5760003560e01c80632e1a7d4d146100445780638da5cb5b14610066578063b514ff3e146100b7578063d0e30db0146100db575b600080fd5b34801561005057600080fd5b5061006461005f36600461030c565b6100e3565b005b34801561007257600080fd5b5061009a7f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b0390911681526020015b60405180910390f35b3480156100c357600080fd5b506100cd60005481565b6040519081526020016100ae565b61006461028f565b336001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000161461012c576040516330cd747160e01b815260040160405180910390fd5b60005481111561014f5760405163cd280f6560e01b815260040160405180910390fd5b80600080828254610160919061033b565b90915550506000546040516001600160a01b037f000000000000000000000000000000000000000000000000000000000000000016917f92ccf450a286a957af52509bc1c9939d1a6a481783e142e41e2499f0bb66ebc6916101ca91858252602082015260400190565b60405180910390a260007f00000000000000000000000000000000000000000000000000000000000000006001600160a01b03168260405160006040518083038185875af1925050503d806000811461023f576040519150601f19603f3d011682016040523d82523d6000602084013e610244565b606091505b505090508061028b5760405162461bcd60e51b815260206004820152600f60248201526e1d1c985b9cd9995c8819985a5b1959608a1b604482015260640160405180910390fd5b5050565b346000036102b0576040516328e0bcd960e21b815260040160405180910390fd5b346000808282546102c19190610354565b909155505060005460405133917ffe7f0d9312e396d50f323cae11d7ebeada5139e12ce702baf7c3d3897b04bf339161030291348252602082015260400190565b60405180910390a2565b60006020828403121561031e57600080fd5b5035919050565b634e487b7160e01b600052601160045260246000fd5b8181038181111561034e5761034e610325565b92915050565b8082018082111561034e5761034e61032556fea264697066735822122036ea2fbaa9734536bed15d6072bb772514e30cf9c304ac5d0416ea4c11b0e62e64736f6c634300081c0033"
+}
