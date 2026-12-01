@@ -5,6 +5,7 @@ import { CheckIcon } from "@/components/ui/icons/check";
 import { CopyIcon } from "@/components/ui/icons/copy";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
+import { triggerHaptic } from "@/lib/haptics";
 
 const CONFIRM_MS = 2000;
 
@@ -38,7 +39,9 @@ export function CopyButton({
   }, [copied]);
 
   const copy = async () => {
-    setCopied(await copyText(value));
+    const ok = await copyText(value);
+    if (ok) triggerHaptic("selection");
+    setCopied(ok);
   };
 
   const Icon = copied ? CheckIcon : CopyIcon;
