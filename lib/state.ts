@@ -11,12 +11,21 @@ export interface ActivityEntry extends ActionResult {
   at: string;
 }
 
+/** Something the saver's own wallet signed: linking the agent, changing its rule, revoking it. */
+export interface OwnerEvent {
+  at: string;
+  kind: "linked" | "rule-updated" | "revoked";
+  txHash: string;
+}
+
 export interface AppState {
   vault?: `0x${string}`;
   /** The saver's signed instruction the agent verified and acts under. */
   mandate?: { text: string; signature: MessageSignature; rule: LinkedRule };
   setupTxs: Record<string, string>;
   activity: ActivityEntry[];
+  /** Absent in state files written before owner events were recorded. */
+  events?: OwnerEvent[];
 }
 
 export async function readState(): Promise<AppState> {
@@ -35,5 +44,17 @@ export async function writeState(state: AppState): Promise<void> {
 export async function logActivity(result: ActionResult): Promise<void> {
   const state = await readState();
   state.activity.unshift({ at: new Date().toISOString(), ...result });
+  await writeState(state);
+}
+
+export async function logEvent(
+  kind: OwnerEvent["kind"],
+  txHash: string,
+): Promise<void> {
+  const state = await readState();
+  state.events = [
+    { at: new Date().toISOString(), kind, txHash },
+    ...(state.events ?? []),
+  ];
   await writeState(state);
 }

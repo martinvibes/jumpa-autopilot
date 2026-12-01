@@ -14,6 +14,7 @@ import {
   agentExecute,
   fetchAgentLink,
   linkAgentMsgs,
+  revokeAgentMsg,
 } from "@/lib/qorechain/agent";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
 import {
@@ -28,7 +29,7 @@ import {
   totalSavedUqor,
   withdrawCalldata,
 } from "@/lib/qorechain/vault";
-import { logActivity, readState, writeState } from "@/lib/state";
+import { logActivity, logEvent, readState, writeState } from "@/lib/state";
 
 async function vaultAddress() {
   const { vault } = await readState();
@@ -97,7 +98,18 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
   const state = await readState();
   state.mandate = { text, signature, rule };
   await writeState(state);
+  await logEvent(existing ? "rule-updated" : "linked", res.transactionHash);
   return rule;
+}
+
+/** The kill switch: the saver's wallet revokes the agent key on chain, effective next block. */
+export async function revokeAgent(): Promise<{ txHash: string }> {
+  if (!(await fetchAgentLink())) throw new Error("Autopilot is already off");
+  const res = await ownerBroadcast([await revokeAgentMsg()], {
+    memo: "jumpa-autopilot revoke",
+  });
+  await logEvent("revoked", res.transactionHash);
+  return { txHash: res.transactionHash };
 }
 
 /** The agent acts only under a mandate it has verified. */
