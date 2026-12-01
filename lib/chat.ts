@@ -139,7 +139,13 @@ export interface PlanView extends PlanProposal {
 export type ChatItem =
   | { kind: "text"; text: string; reveal?: boolean }
   | { kind: "attachments"; items: ChatAttachment[]; transcript?: string }
-  | { kind: "rule"; proposal: RuleProposal; linked?: LinkedRule }
+  | {
+      kind: "rule";
+      proposal: RuleProposal;
+      linked?: LinkedRule;
+      /** The rule also allows paying approved payees through AutoPay. */
+      payments?: boolean;
+    }
   | { kind: "action"; result: ActionResult }
   | { kind: "savings"; snapshot: SavingsSnapshot }
   | { kind: "activity"; entries: ActivityLog[] }

@@ -37,9 +37,13 @@ export const sortPlans = (plans: PlanView[]) =>
       b.createdAt.localeCompare(a.createdAt),
   );
 
-/** "0.5 QOR every day". */
-export const cadence = (plan: Pick<PlanView, "amountQor" | "every">) =>
-  `${plan.amountQor} QOR ${plan.every}`;
+/** "0.5 QOR every day", or "1 QOR to Rent every month" for a pay plan. */
+export const cadence = (
+  plan: Pick<PlanView, "amountQor" | "every" | "kind" | "payee">,
+) =>
+  plan.kind === "pay" && plan.payee
+    ? `${plan.amountQor} QOR to ${plan.payee.name} ${plan.every}`
+    : `${plan.amountQor} QOR ${plan.every}`;
 
 export const percent = (plan: PlanView) =>
   Math.round((plan.progress ?? 0) * 100);
@@ -50,4 +54,5 @@ export const FREQUENCIES = [
   { label: "Hourly", seconds: 3_600 },
   { label: "Daily", seconds: 86_400 },
   { label: "Weekly", seconds: 604_800 },
+  { label: "Monthly", seconds: 2_592_000 },
 ] as const;

@@ -14,6 +14,7 @@ import { TxHash } from "./tx-hash";
 export function RuleCard({
   proposal,
   linked,
+  payments,
   busy,
   closed,
   onSign,
@@ -21,6 +22,8 @@ export function RuleCard({
 }: {
   proposal: RuleProposal;
   linked?: LinkedRule;
+  /** The rule also lets the agent pay approved payees. */
+  payments?: boolean;
   busy?: boolean;
   /** The saver turned this draft down. */
   closed?: boolean;
@@ -39,14 +42,18 @@ export function RuleCard({
   return (
     <div className="flex w-full flex-col gap-2">
       <ChatCard>
-        <CardTitle title="Savings rule">
+        <CardTitle title={payments ? "Autopilot rule" : "Savings rule"}>
           <CardStatusPill status={status} />
         </CardTitle>
         <CardRule />
         <CardRow label="Each save">{proposal.saveQor} QOR</CardRow>
-        <CardRow label="Most per save">{proposal.perSaveCapQor} QOR</CardRow>
+        <CardRow label={payments ? "Most per transaction" : "Most per save"}>
+          {proposal.perSaveCapQor} QOR
+        </CardRow>
         <CardRow label="Most per day">{proposal.dailyCapQor} QOR</CardRow>
-        <CardRow label="Can only call">vault.deposit()</CardRow>
+        <CardRow label="Can only call">
+          {payments ? "vault.deposit(), autopay.pay()" : "vault.deposit()"}
+        </CardRow>
         <CardRow label="Agent key expires">
           {linked
             ? new Date(linked.expiresAt).toLocaleDateString(undefined, {
