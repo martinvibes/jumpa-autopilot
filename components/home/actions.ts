@@ -51,8 +51,7 @@ const ACTIONS = {
     label: "Send",
     Icon: ArrowDownRightAltIcon,
     iconSize: "size-5.5",
-    to: { href: "/home" },
-    soon: true,
+    to: { href: "/send" },
     flip: true,
   },
   swap: {
