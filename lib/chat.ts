@@ -21,20 +21,36 @@ export interface LinkedRule extends RuleProposal {
 }
 
 /** What the chain said about one agent action. */
+/** Every kind of money movement the app records. */
+export type MoveKind =
+  | "save" // agent: wallet to vault, through deposit()
+  | "withdraw" // agent asked to withdraw; the rule never allows it
+  | "top-up" // saver: wallet to vault, signed by the saver
+  | "cash-out" // saver: vault back to the wallet
+  | "send" // saver: wallet to another address
+  | "receive"; // another address to the saver's wallet
+
+/** Who started it: the agent from chat, the agent on a schedule, or the saver. */
+export type Trigger = "chat" | "schedule" | "you";
+
 export interface ActionResult {
-  action: "save" | "withdraw";
+  action: MoveKind;
   amountQor?: string;
   ok: boolean;
   txHash?: string;
   reason?: string;
   /** Explorer page of the tx, filled in on the server. */
   explorer?: string;
+  /** The other side of a send or a receive. */
+  counterparty?: string;
+  /** The savings plan a scheduled save ran for. */
+  plan?: { id: string; name: string };
 }
 
-/** One line of the agent's history. */
+/** One line of the history. */
 export interface ActivityLog extends ActionResult {
   at: string;
-  trigger?: "chat" | "schedule";
+  trigger?: Trigger;
 }
 
 export interface SavingsSnapshot {

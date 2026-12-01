@@ -9,12 +9,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** The signed-in column: every app screen, with the tab bar on the tab roots. */
+/** The signed-in column on Jumpa's black page: every app screen, with the tab bar on the tab roots. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppColumn>
-      {children}
-      <BottomNav />
-    </AppColumn>
+    <div className="min-h-dvh bg-jumpa-black">
+      <AppColumn>
+        {children}
+        <BottomNav />
+      </AppColumn>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { MessageSignature } from "@qorechain/qoresign";
-import type { ActionResult, LinkedRule } from "@/lib/chat";
+import type { ActionResult, LinkedRule, Trigger } from "@/lib/chat";
 
 // Local record of what setup deployed and what the agent did; .data/ is gitignored.
 const DIR = join(process.cwd(), ".data");
@@ -10,7 +10,7 @@ const FILE = join(DIR, "state.json");
 export interface ActivityEntry extends ActionResult {
   at: string;
   /** Absent on entries written before scheduled saves existed. */
-  trigger?: "chat" | "schedule";
+  trigger?: Trigger;
 }
 
 /** Something the saver's own wallet signed: linking the agent, changing its rule, revoking it. */

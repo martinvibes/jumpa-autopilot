@@ -9,10 +9,14 @@ import type { ActionResult } from "@/lib/chat";
 import { CardFooterLink } from "./explorer-link";
 import { TxHash } from "./tx-hash";
 
-const TITLE = {
+const TITLE: Record<ActionResult["action"], string> = {
   save: "Save to vault",
   withdraw: "Withdraw from vault",
-} as const;
+  "top-up": "Top up vault",
+  "cash-out": "Cash out to wallet",
+  send: "Send",
+  receive: "Receive",
+};
 
 /** One agent attempt and the chain's verdict on it. */
 export function ActionCard({ result }: { result: ActionResult }) {
