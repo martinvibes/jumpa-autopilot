@@ -63,7 +63,7 @@ export function ChatComposer({
         onClick={onSend}
         disabled={!canSend}
         aria-label="Send message"
-        className="tap relative mb-0.75 flex size-11.5 shrink-0 items-center justify-center overflow-hidden rounded-pill bg-jumpa-primary-600 text-jumpa-white shadow-xs hover:bg-jumpa-primary-700 active:scale-95 disabled:opacity-50"
+        className="tap relative mb-0.75 flex size-11.5 shrink-0 items-center justify-center overflow-hidden rounded-pill shadow-xs active:scale-95 disabled:cursor-not-allowed disabled:active:scale-100"
       >
         <Image
           src="/images/chat/send_icon.svg"

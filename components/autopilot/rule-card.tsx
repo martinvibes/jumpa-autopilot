@@ -38,7 +38,7 @@ export function RuleCard({
   return (
     <div className="flex w-full flex-col gap-2">
       <ChatCard>
-        <CardTitle title="Autopilot savings rule">
+        <CardTitle title="Savings rule">
           <CardStatusPill status={status} />
         </CardTitle>
         <CardRule />
