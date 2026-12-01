@@ -71,7 +71,8 @@ export type ChatItem =
   | { kind: "action"; result: ActionResult }
   | { kind: "savings"; snapshot: SavingsSnapshot }
   | { kind: "activity"; entries: ActivityLog[] }
-  | { kind: "schedule"; proposal: ScheduleProposal; started?: ScheduleStatus };
+  | { kind: "schedule"; proposal: ScheduleProposal; started?: ScheduleStatus }
+  | { kind: "revoked"; txHash: string; explorer: string };
 
 export interface ChatEntry {
   id: string;
@@ -102,8 +103,13 @@ export function plainReason(reason: string) {
     const tried = perSave[2] ? ` (tried ${qorFromUqor(perSave[2])} QOR)` : "";
     return `Over your ${qorFromUqor(perSave[1])} QOR per-save cap${tried}`;
   }
-  const daily = reason.match(/daily limit (\d+)uqor/);
-  if (daily) return `Over your ${qorFromUqor(daily[1])} QOR daily cap`;
+  const daily = reason.match(
+    /daily limit (\d+)uqor exceeded(?:: spent (\d+), remaining (\d+))?/,
+  );
+  if (daily) {
+    const left = daily[3] ? `, ${qorFromUqor(daily[3])} QOR left today` : "";
+    return `Over your ${qorFromUqor(daily[1])} QOR daily cap${left}`;
+  }
   if (reason.includes("allowed_evm_calls")) {
     return "Your rule only lets the agent call deposit() on your vault";
   }

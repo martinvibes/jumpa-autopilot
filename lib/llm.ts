@@ -1,6 +1,7 @@
 import {
   attemptWithdraw,
   normaliseProposal,
+  revokeAgent,
   saveNow,
   savingsSnapshot,
 } from "@/lib/autopilot";
@@ -38,6 +39,8 @@ What you can do
 - propose_schedule: draft a recurring save ("save 0.5 QOR every day"). It runs on its own only after the
   saver taps **Sign & start**; every run is still checked by the chain against the signed rule.
   Use minutes only if the saver asks for them. stop_schedule: stop it right away.
+- revoke_agent: the kill switch. The saver's wallet removes your key on chain and any schedule stops.
+  Only when the saver clearly asks to turn Autopilot off or revoke you; to come back they sign a new rule.
 
 Ground rules
 - Never decide yourself whether something is allowed and never shrink an amount: make the call
@@ -174,7 +177,15 @@ const TOOLS = [
       parameters: { type: "object", properties: {} },
     },
   },
-  // Slot: revoke_agent (kill switch), once lib/autopilot exposes the revoke.
+  {
+    type: "function",
+    function: {
+      name: "revoke_agent",
+      description:
+        "Turn Autopilot off: the saver's wallet revokes the agent key on chain. Only on a clear request.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
 ] as const;
 
 const UNIT_SECONDS: Record<string, number> = {
@@ -326,7 +337,14 @@ async function runTool(
             : { stopped: false, note: "There was no schedule" },
         };
       }
-      // Slot: case "revoke_agent".
+      case "revoke_agent": {
+        const { txHash } = await revokeAgent();
+        const explorer = explorerTx(txHash);
+        return {
+          card: { kind: "revoked", txHash, explorer },
+          result: { revoked: true, scheduleStopped: true },
+        };
+      }
     }
     return { result: { error: "Unknown tool" } };
   } catch (err) {

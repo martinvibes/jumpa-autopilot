@@ -36,6 +36,7 @@ import { ActionCard } from "./action-card";
 import { ActivityCard } from "./activity-card";
 import { AutopilotHeader } from "./autopilot-header";
 import { DeepLinkPrompt } from "./deep-link-prompt";
+import { RevokedCard } from "./revoked-card";
 import { RuleCard } from "./rule-card";
 import { SavingsCard } from "./savings-card";
 import { ScheduleCard } from "./schedule-card";
@@ -301,6 +302,13 @@ export function AutopilotChat() {
                     return <SavingsCard snapshot={item.snapshot} />;
                   case "activity":
                     return <ActivityCard entries={item.entries} />;
+                  case "revoked":
+                    return (
+                      <RevokedCard
+                        txHash={item.txHash}
+                        explorer={item.explorer}
+                      />
+                    );
                   case "schedule":
                     return (
                       <ScheduleCard
