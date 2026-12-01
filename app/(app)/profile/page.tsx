@@ -93,36 +93,11 @@ export default async function ProfilePage() {
             action={<Copy value={saver.evm} what="EVM address" />}
           />
           <SettingRule />
-          <ProfileSheetRow
+          <SettingLink
+            href="/receive"
             icon={<QrCodeIcon className={ICON} />}
             label="Receive QOR"
-            title="Receive QOR"
-            sub="Send testnet QOR here from any QoreChain wallet"
-          >
-            <p className="rounded-3xl border border-jumpa-surface-faq bg-jumpa-neutral-50 px-4 py-4 text-center font-mono text-xs leading-5 break-all text-jumpa-black">
-              {saver.cosmos}
-            </p>
-            <CopyButton
-              value={saver.cosmos}
-              label="Copy address"
-              className="self-center"
-            />
-            <DetailList
-              lines={[
-                { label: "Network", value: "QoreChain testnet" },
-                {
-                  label: "EVM form",
-                  value: shorten(saver.evm, 8, 6),
-                  copy: saver.evm,
-                },
-                {
-                  label: "Explorer",
-                  value: "View address",
-                  link: explorerAddress(saver.cosmos),
-                },
-              ]}
-            />
-          </ProfileSheetRow>
+          />
         </SettingCard>
       </SettingSection>
 
