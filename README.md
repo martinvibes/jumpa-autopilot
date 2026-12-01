@@ -219,6 +219,7 @@ components/
   payees/                Bills & payees: list, Add payee, payee detail, Pay now
   triggers/              Smart triggers: list, New trigger, trigger detail
   notifications/         the bell, the list, the detail sheet
+  wallet/ transfer/      Send, Receive, Top up and Cash out, with Jumpa's amount, review and success steps
   chat/                  chat primitives ported from Jumpa (bubble, composer, voice, attachments)
   autopilot/             the chat screen and its rule, action, payee, plan, trigger and revoke cards
   plans/                 the plans list, the New plan sheet and each plan's detail sheet
