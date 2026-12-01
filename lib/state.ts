@@ -9,6 +9,8 @@ const FILE = join(DIR, "state.json");
 
 export interface ActivityEntry extends ActionResult {
   at: string;
+  /** Absent on entries written before scheduled saves existed. */
+  trigger?: "chat" | "schedule";
 }
 
 /** Something the saver's own wallet signed: linking the agent, changing its rule, revoking it. */
@@ -41,9 +43,12 @@ export async function writeState(state: AppState): Promise<void> {
   await writeFile(FILE, `${JSON.stringify(state, null, 2)}\n`);
 }
 
-export async function logActivity(result: ActionResult): Promise<void> {
+export async function logActivity(
+  result: ActionResult,
+  trigger: ActivityEntry["trigger"] = "chat",
+): Promise<void> {
   const state = await readState();
-  state.activity.unshift({ at: new Date().toISOString(), ...result });
+  state.activity.unshift({ at: new Date().toISOString(), trigger, ...result });
   await writeState(state);
 }
 

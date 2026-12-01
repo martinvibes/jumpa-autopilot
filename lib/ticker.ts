@@ -1,4 +1,4 @@
-import { runDueSave } from "@/lib/schedule";
+import { runDueSave } from "@/lib/schedule-runner";
 
 const TICK_MS = 15_000;
 const flag = globalThis as typeof globalThis & { __autopilotTicker?: boolean };

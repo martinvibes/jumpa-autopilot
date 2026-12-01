@@ -1,4 +1,4 @@
-import { runDueSave } from "@/lib/schedule";
+import { runDueSave } from "@/lib/schedule-runner";
 
 export const maxDuration = 60;
 

@@ -29,6 +29,7 @@ import {
   totalSavedUqor,
   withdrawCalldata,
 } from "@/lib/qorechain/vault";
+import { stopSchedule } from "@/lib/schedule";
 import { logActivity, logEvent, readState, writeState } from "@/lib/state";
 
 async function vaultAddress() {
@@ -109,6 +110,8 @@ export async function revokeAgent(): Promise<{ txHash: string }> {
     memo: "jumpa-autopilot revoke",
   });
   await logEvent("revoked", res.transactionHash);
+  // A schedule would only collect refusals from here on.
+  await stopSchedule("Stopped when you revoked the agent");
   return { txHash: res.transactionHash };
 }
 
@@ -121,7 +124,10 @@ async function requireMandate() {
   return mandate;
 }
 
-export async function saveNow(amountQor: string): Promise<ActionResult> {
+export async function saveNow(
+  amountQor: string,
+  trigger: "chat" | "schedule" = "chat",
+): Promise<ActionResult> {
   await requireMandate();
   const vault = await vaultAddress();
   const amount = parseQor(amountQor);
@@ -137,7 +143,7 @@ export async function saveNow(amountQor: string): Promise<ActionResult> {
     txHash: outcome.txHash,
     reason: outcome.reason,
   };
-  await logActivity(result);
+  await logActivity(result, trigger);
   return result;
 }
 

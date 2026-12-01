@@ -124,15 +124,12 @@ function Row({
   );
 }
 
-/** Scheduled saves tag their entries; older entries carry no trigger. */
-type Entry = ActivityEntry & { trigger?: "chat" | "schedule" };
-
 /** One agent action and the chain's verdict on it. `full` adds the chain's own words under a refusal. */
 export function ActivityRow({
   entry,
   full = false,
 }: {
-  entry: Entry;
+  entry: ActivityEntry;
   full?: boolean;
 }) {
   const amount = entry.amountQor ? `${entry.amountQor} QOR` : undefined;
