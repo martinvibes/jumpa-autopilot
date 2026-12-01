@@ -1,0 +1,14 @@
+/node_modules
+/.next/
+/out/
+/build
+.DS_Store
+*.pem
+npm-debug.log*
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+# Local agent state (keys never live here; see .env.local)
+/.data/
