@@ -2,7 +2,7 @@
   "name": "jumpa-autopilot",
   "version": "0.1.0",
   "private": true,
-  "description": "A chat-first savings agent whose spending limits are enforced on QoreChain.",
+  "description": "A chat-first money agent whose spending limits are enforced on QoreChain.",
   "license": "MIT",
   "type": "module",
   "scripts": {

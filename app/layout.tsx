@@ -19,7 +19,7 @@ const geistMono = localFont({
 export const metadata: Metadata = {
   title: "Jumpa Autopilot",
   description:
-    "A chat-first savings agent whose spending limits are enforced on QoreChain, signed with post-quantum keys.",
+    "A chat-first money agent that saves and pays within limits enforced on QoreChain, signed with post-quantum keys.",
 };
 
 export const viewport: Viewport = {

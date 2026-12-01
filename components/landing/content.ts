@@ -19,9 +19,9 @@ export const CTA = {
 
 export const HERO = {
   badge: { lead: "Live on ", strong: "QoreChain", tail: " testnet" },
-  heading: { lead: "Savings on autopilot. Limits on ", accent: "chain." },
+  heading: { lead: "Money on autopilot. Limits on ", accent: "chain." },
   subhead:
-    "Tell Jumpa what to save, by text or voice. You sign the limits once with a post-quantum key, and QoreChain checks every move the agent makes against them. If the agent gets it wrong, the chain says no.",
+    "Tell Jumpa what to save and who to pay, by text or voice. You sign the limits once with a post-quantum key, and QoreChain checks every move the agent makes against them. If the agent gets it wrong, the chain says no.",
   stack: ["ML-DSA-87", "Spending rules", "Authenticator lane"],
   builtOn: {
     label: "Built on",
@@ -40,11 +40,11 @@ export interface Step {
 export const HOW_IT_WORKS = {
   badge: "How it works",
   heading: "Say it once. The chain does the rest.",
-  subhead: "Three steps from one sentence to savings that run themselves.",
+  subhead: "Three steps from one sentence to money that moves itself.",
   steps: [
     {
       title: "Tell it",
-      body: "Type or say what you want: “Save 0.5 QOR at a time, never more than 1, for a week.” Autopilot turns it into a rule you can read before anything happens.",
+      body: "Type or say what you want: “Save 0.5 QOR a day, never more than 1.” Or “Pay my internet bill every month.” Autopilot turns it into a rule you can read before anything happens.",
       image: {
         src: `${IMG}/shot-rule.webp`,
         alt: "Autopilot drafting a savings rule from a chat message",
@@ -59,8 +59,8 @@ export const HOW_IT_WORKS = {
       },
     },
     {
-      title: "It saves. The chain enforces.",
-      body: "The agent saves into your vault on its own. Ask it for more than your cap, or for anything but a deposit, and the chain refuses the transaction.",
+      title: "It acts. The chain enforces.",
+      body: "The agent saves and pays on its own. Ask it for more than your cap, or for a contract call your rule doesn't name, and the chain refuses the transaction.",
       image: {
         src: `${IMG}/shot-refused.webp`,
         alt: "An allowed save, then a save the chain refused for going over the cap",
@@ -71,9 +71,12 @@ export const HOW_IT_WORKS = {
 
 export type FeatureId =
   | "chat"
+  | "autopay"
+  | "triggers"
   | "scheduled"
   | "limits"
   | "quantum"
+  | "notify"
   | "revoke"
   | "receipts";
 
@@ -86,31 +89,49 @@ export interface Feature {
 
 export const FEATURES = {
   badge: "Features",
-  heading: "Everything a savings agent needs. Nothing it shouldn't have.",
+  heading: "Everything a money agent needs. Nothing it shouldn't have.",
   cards: [
     {
       id: "chat",
       pill: "Chat",
-      title: "Save by saying so.",
-      body: "Type it, say it, or attach a payslip or a bill. Autopilot drafts a rule in plain words and waits for your signature.",
+      title: "Say it. It's drafted.",
+      body: "Type it, say it, or attach a payslip or a bill. Autopilot drafts the rule, payee or plan in plain words and waits for your signature.",
+    },
+    {
+      id: "autopay",
+      pill: "AutoPay",
+      title: "Bills and people, paid.",
+      body: "Approve a payee once, with a limit. The agent pays them on time, and AutoPay refuses anyone you never approved.",
+    },
+    {
+      id: "triggers",
+      pill: "Smart triggers",
+      title: "Rules that react.",
+      body: "Save a share of every payday, save whatever sits above a balance you pick, and pause your plans if your wallet runs low.",
     },
     {
       id: "scheduled",
-      pill: "Scheduled saves",
+      pill: "Plans",
       title: "Set it once.",
-      body: "“Save 0.5 QOR every day.” The agent runs on its own, and the chain stops it at your daily cap.",
+      body: "“Save 0.5 QOR every day.” “Pay rent on the 1st.” The agent runs on its own, and the chain stops it at your daily cap.",
     },
     {
       id: "limits",
       pill: "On-chain limits",
       title: "Four limits, checked every time.",
-      body: "A cap per save, a cap per day, one allowed call and an expiry. QoreChain checks all four on every transaction.",
+      body: "A cap per move, a cap per day, the calls it may make and an expiry. QoreChain checks all four on every transaction.",
     },
     {
       id: "quantum",
       pill: "Post-quantum",
       title: "Signed for after Q-Day.",
       body: "Your rule carries an ML-DSA-87 signature alongside secp256k1, verified against the key registered on your account.",
+    },
+    {
+      id: "notify",
+      pill: "Notifications",
+      title: "Nothing moves quietly.",
+      body: "Every save, payment and refusal lands in your notifications, with a live bell the moment it happens.",
     },
     {
       id: "revoke",
@@ -122,7 +143,7 @@ export const FEATURES = {
       id: "receipts",
       pill: "Receipts",
       title: "Proof, not promises.",
-      body: "Every save, and every refusal, links to its transaction on the QoreChain explorer.",
+      body: "Every save, payment and refusal links to its transaction on the QoreChain explorer.",
     },
   ] satisfies Feature[],
 } as const;
@@ -133,7 +154,7 @@ export const SECURITY = {
   badge: "Security",
   heading: "The AI proposes. The chain decides.",
   subhead:
-    "Autopilot can understand what you want. It never decides how much of your money it may move. Your signed rule does.",
+    "Autopilot can understand what you want. It never decides how much of your money it may move, or where it goes. Your signed rule does.",
   cards: [
     {
       id: "quantum",
@@ -148,7 +169,7 @@ export const SECURITY = {
     {
       id: "refusals",
       title: "Refused on chain, not in code",
-      body: "Over a cap, past the expiry, or any call but deposit(): the transaction lands, is refused, and nothing moves.",
+      body: "Over a cap, past the expiry, or a contract call your rule doesn't name: the transaction lands, is refused, and nothing moves.",
     },
   ] satisfies { id: SecurityId; title: string; body: string }[],
   /** The chain's own words on the over-cap attempt in the demo run. */
@@ -171,12 +192,12 @@ export const ROADMAP = {
   heading: "Where Autopilot goes next.",
   items: [
     {
-      title: "Naira and USDC savings in Jumpa",
-      body: "The same signed limits, on the savings Jumpa users already keep.",
+      title: "Supplier payments for merchants",
+      body: "Merchants approve suppliers once, and Autopilot settles invoices within signed limits.",
     },
     {
-      title: "One agent across chains",
-      body: "One mandate, enforced wherever your money sits.",
+      title: "Naira and USDC in Jumpa",
+      body: "The same signed limits, on the money Jumpa users already keep.",
     },
     {
       title: "Mainnet",
@@ -204,12 +225,12 @@ export const FAQ = {
     {
       question: "What is Jumpa Autopilot?",
       answer:
-        "A savings agent you talk to. You tell it what to save, sign the limits once, and it saves for you. QoreChain enforces those limits on every transaction the agent makes.",
+        "A money agent you talk to. You tell it what to save and who to pay, sign the limits once, and it does the rest. QoreChain enforces those limits on every transaction the agent makes.",
     },
     {
       question: "Can the agent take my money?",
       answer:
-        "No. Its key may only call deposit() on your own savings vault, within your caps and before its expiry. Withdrawing is reserved for you, and the chain refuses anything else.",
+        "Not beyond what you signed. Every move is capped per move and per day, and stops when the key expires. The only contract calls it may make are deposit() on your vault and pay() on your AutoPay contract, and pay() reaches only payees you approved, each with its own limit. Withdrawing and approving payees are yours alone. A plain QOR send is held by the same caps, so even a stolen agent key could move no more than your daily cap before you revoke it.",
     },
     {
       question: "What if the AI gets it wrong or is tricked?",
@@ -227,6 +248,11 @@ export const FAQ = {
         "Revoke the agent's key in one tap and it can no longer act. Every key also carries an expiry, so the agent stops on its own when the rule ends.",
     },
     {
+      question: "What are smart triggers?",
+      answer:
+        "Rules that react to your wallet instead of a clock. Payday sweep saves a share of each transfer in, Keep a floor saves whatever sits above a balance you pick, and Safety stop pauses your plans if your wallet drops below a line. You sign each one, and every save still runs inside your rule on chain.",
+    },
+    {
       question: "Who pays the transaction fees?",
       answer:
         "A relayer account submits the agent's requests and pays the fees. The agent's key never holds funds.",
@@ -239,7 +265,7 @@ export const FAQ = {
     {
       question: "How does it relate to Jumpa?",
       answer:
-        "Jumpa is a live, chat-first wallet at usejumpa.com. Autopilot is its savings agent, built on Jumpa's interface for the QoreChain Developer Fest.",
+        "Jumpa is a live, chat-first wallet at usejumpa.com. Autopilot is its money agent, built on Jumpa's interface for the QoreChain Developer Fest.",
     },
     {
       question: "Can I run it myself?",
@@ -251,11 +277,11 @@ export const FAQ = {
 
 export const CLOSING = {
   heading: {
-    lead: "Savings that run themselves, within limits you ",
+    lead: "Money that moves itself, within limits you ",
     accent: "sign.",
   },
   subhead:
-    "Open the app, tell the agent what to save, and watch the chain hold it to your word.",
+    "Open the app, tell the agent what to save and who to pay, and watch the chain hold it to your word.",
   bubbles: {
     ask: "Save 0.5 QOR every day",
     refused: "Refused by chain: over your per-save cap",
@@ -268,6 +294,7 @@ export const CLOSING = {
     "Per-save limits",
     "Daily limits",
     "Allowed EVM calls",
+    "Approved payees",
     "Key expiry",
     "Scoped EVM windows",
     "Hybrid signing",
@@ -275,7 +302,7 @@ export const CLOSING = {
 } as const;
 
 export const FOOTER = {
-  tagline: "Savings on autopilot. Limits on chain.",
+  tagline: "Money on autopilot. Limits on chain.",
   built: "Built for the QoreChain Developer Fest",
   copyright:
     "MIT licensed. Interface from Jumpa, © 2026 Jumpa Technologies Limited.",

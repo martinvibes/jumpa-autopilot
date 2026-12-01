@@ -13,9 +13,9 @@ import { RoadmapSection } from "@/components/landing/roadmap-section";
 import { SecuritySection } from "@/components/landing/security-section";
 
 export const metadata: Metadata = {
-  title: "Jumpa Autopilot: savings on autopilot, limits on chain",
+  title: "Jumpa Autopilot: money on autopilot, limits on chain",
   description:
-    "A chat-first savings agent. You sign the limits with a post-quantum key; QoreChain enforces them on every transaction.",
+    "A chat-first money agent that saves and pays for you. You sign the limits with a post-quantum key; QoreChain enforces them on every transaction.",
 };
 
 /** Public landing. Sections measure in design px of the 402 phone frame, and the 1440 frame from `md:` up. */
