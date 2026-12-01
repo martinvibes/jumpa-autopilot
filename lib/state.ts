@@ -22,6 +22,8 @@ export interface OwnerEvent {
 
 export interface AppState {
   vault?: `0x${string}`;
+  /** The saver's AutoPay contract: approved payees the agent may pay. */
+  autopay?: `0x${string}`;
   /** The saver's signed instruction the agent verified and acts under. */
   mandate?: { text: string; signature: MessageSignature; rule: LinkedRule };
   setupTxs: Record<string, string>;

@@ -11,6 +11,8 @@ export interface RuleProposal {
 /** A rule the saver signed and the chain stored. */
 export interface LinkedRule extends RuleProposal {
   vault: string;
+  /** Set once the rule also allows pay(uint256) on the saver's AutoPay contract. */
+  autopay?: string;
   agent: string;
   expiresAt: string;
   linkTx: string;

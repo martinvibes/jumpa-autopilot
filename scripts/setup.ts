@@ -1,3 +1,4 @@
+import { deployAutoPay } from "@/lib/qorechain/autopay";
 import { ownerAccount, relayerAccount } from "@/lib/qorechain/keys";
 import {
   balanceUqor,
@@ -62,6 +63,19 @@ if (!state.vault) {
   );
 } else {
   step("vault", state.vault);
+}
+
+if (!state.autopay) {
+  const autopay = await deployAutoPay();
+  state.autopay = autopay.address;
+  state.setupTxs.deployAutoPayWindow = autopay.windowTx;
+  state.setupTxs.deployAutoPay = autopay.txHash;
+  step(
+    "AutoPay deployed",
+    `${autopay.address} (window ${autopay.windowTx}, deploy ${autopay.txHash})`,
+  );
+} else {
+  step("AutoPay", state.autopay);
 }
 
 await writeState(state);

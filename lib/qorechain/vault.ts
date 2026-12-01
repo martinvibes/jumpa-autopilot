@@ -62,7 +62,8 @@ export async function openScopedWindow(opts: {
   };
 }
 
-async function ownerWallet() {
+/** The saver's own EVM signer; every send still needs an open scoped window. */
+export async function ownerWallet() {
   const owner = await ownerAccount();
   const account = privateKeyToAccount(owner.privateKey as Hex);
   return createWalletClient({
@@ -147,6 +148,9 @@ export async function ownerWithdraw(vault: Hex, amountUqor: bigint) {
 }
 
 /** What an EVM call actually cost, in uqor. */
-function evmFeeUqor(receipt: { gasUsed: bigint; effectiveGasPrice: bigint }) {
+export function evmFeeUqor(receipt: {
+  gasUsed: bigint;
+  effectiveGasPrice: bigint;
+}) {
   return (receipt.gasUsed * receipt.effectiveGasPrice) / WEI_PER_UQOR;
 }

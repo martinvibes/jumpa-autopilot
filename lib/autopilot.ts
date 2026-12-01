@@ -56,6 +56,7 @@ export function normaliseProposal(p: RuleProposal): RuleProposal {
 export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
   const proposal = normaliseProposal(input);
   const vault = await vaultAddress();
+  const { autopay } = await readState();
   const owner = await ownerAccount();
   const agent = agentKey().address;
   const existing = await fetchAgentLink();
@@ -68,6 +69,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
     account: owner.cosmos,
     agent,
     vault,
+    autopay,
     expiryUnix,
   });
   const signature = await signMandate(text);
@@ -76,6 +78,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
 
   const msgs = await linkAgentMsgs({
     vault,
+    autopay,
     perTxLimit: parseQor(proposal.perSaveCapQor),
     dailyLimit: parseQor(proposal.dailyCapQor),
     expiryUnix,
@@ -91,6 +94,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
   const rule: LinkedRule = {
     ...proposal,
     vault,
+    autopay,
     agent,
     expiresAt: new Date(expiryUnix * 1000).toISOString(),
     linkTx: res.transactionHash,

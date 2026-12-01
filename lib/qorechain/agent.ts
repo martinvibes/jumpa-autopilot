@@ -13,6 +13,7 @@ import {
   signAuthenticatorLinkEip191,
 } from "@qorechain/sdk";
 import { type Hex, hexToBytes, toFunctionSelector } from "viem";
+import { PAY_SELECTOR } from "./autopay";
 import { agentKey, agentPrivateKey, ownerAccount } from "./keys";
 import { CHAIN_ID, DENOM, REST } from "./network";
 import { relayer } from "./relayer";
@@ -24,15 +25,24 @@ export const AGENT_LABEL = "jumpa-autopilot";
 /** What the saver agrees the agent may do. Limits are in uqor. */
 export interface AgentRule {
   vault: Hex;
+  /** When set, the agent may also call pay(uint256) on the saver's AutoPay contract. */
+  autopay?: Hex;
   perTxLimit: bigint;
   dailyLimit: bigint;
   expiryUnix: number;
 }
 
+/** The contract calls the rule allows, as the chain stores them: `contract/selector`. */
+export function allowedCalls(rule: Pick<AgentRule, "vault" | "autopay">) {
+  const calls = [`${rule.vault.toLowerCase()}/${DEPOSIT_SELECTOR}`];
+  if (rule.autopay) calls.push(`${rule.autopay.toLowerCase()}/${PAY_SELECTOR}`);
+  return calls;
+}
+
 /**
  * The owner-signed pair that links the agent key with its rule, in one tx:
  * [MsgUpdateSpendingRules, MsgRegisterAuthenticator]. The agent may only call
- * vault.deposit(), only move QOR, and only within the per-tx and daily caps.
+ * vault.deposit() and autopay.pay(uint256), only move QOR, and only within the per-tx and daily caps.
  */
 export async function linkAgentMsgs(rule: AgentRule): Promise<EncodeObject[]> {
   const owner = await ownerAccount();
@@ -54,7 +64,7 @@ export async function linkAgentMsgs(rule: AgentRule): Promise<EncodeObject[]> {
       perTxLimit: rule.perTxLimit,
       dailyLimit: rule.dailyLimit,
       allowedDenoms: [DENOM],
-      allowedEvmCalls: [`${rule.vault.toLowerCase()}/${DEPOSIT_SELECTOR}`],
+      allowedEvmCalls: allowedCalls(rule),
     },
   });
 }
