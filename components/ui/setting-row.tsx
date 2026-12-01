@@ -59,13 +59,14 @@ function Body({
   );
 }
 
-/** Row that navigates. `value` turns it into the two-line variant. */
+/** Row that navigates. `value` turns it into the two-line variant; an http(s) `href` opens in a new tab. */
 export function SettingLink({
   href,
   icon,
   label,
   value,
   brand,
+  danger,
 }: {
   href: string;
   icon: SettingIconType;
@@ -73,15 +74,35 @@ export function SettingLink({
   value?: string;
   /** Purple label, for the invite row. */
   brand?: boolean;
+  /** Red label and chevron, as on `SettingAction`. */
+  danger?: boolean;
 }) {
+  const body = (
+    <>
+      <Body
+        icon={icon}
+        label={label}
+        value={value}
+        brand={brand}
+        danger={danger}
+      />
+      <ChevronRightIcon
+        className={`size-5 shrink-0 ${danger ? "text-jumpa-danger" : "text-jumpa-black"}`}
+      />
+    </>
+  );
+  const className =
+    "flex items-center justify-between gap-3 tap active:scale-[0.99]";
+  if (/^https?:/.test(href)) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer" className={className}>
+        {body}
+      </a>
+    );
+  }
   return (
-    <Link
-      prefetch={false}
-      href={href}
-      className="flex items-center justify-between gap-3 tap active:scale-[0.99]"
-    >
-      <Body icon={icon} label={label} value={value} brand={brand} />
-      <ChevronRightIcon className="size-5 shrink-0 text-jumpa-black" />
+    <Link prefetch={false} href={href} className={className}>
+      {body}
     </Link>
   );
 }
