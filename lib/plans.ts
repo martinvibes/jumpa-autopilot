@@ -46,6 +46,15 @@ export interface Plan {
   pausedReason?: string;
   /** The saver's hybrid-signed instruction, re-verified against the chain before every run. */
   instruction: { text: string; signature: MessageSignature; hash: string };
+  /** Status changes since it started; absent on plans saved before they were recorded. */
+  history?: PlanChange[];
+}
+
+/** One status change, stamped when it is written. */
+export interface PlanChange {
+  at: string;
+  status: PlanStatus;
+  reason?: string;
 }
 
 /** "every day", "every 6 hours", "every minute". */
@@ -101,8 +110,29 @@ export function planView(plan: Plan): PlanView {
 const isMissing = (err: unknown) =>
   (err as NodeJS.ErrnoException)?.code === "ENOENT";
 
+/** Stamps every status change against the file on disk, so each one has a time. */
+async function recordChanges(plans: Plan[]): Promise<void> {
+  let before: Plan[];
+  try {
+    before = JSON.parse(await readFile(FILE, "utf8")) as Plan[];
+  } catch {
+    return;
+  }
+  const was = new Map(before.map((plan) => [plan.id, plan.status]));
+  const at = new Date().toISOString();
+  for (const plan of plans) {
+    const status = was.get(plan.id);
+    if (!status || status === plan.status) continue;
+    plan.history = [
+      ...(plan.history ?? []),
+      { at, status: plan.status, reason: plan.pausedReason },
+    ];
+  }
+}
+
 /** Write to a temp file and rename, so a reader never sees half a file. */
 async function writePlans(plans: Plan[]): Promise<void> {
+  await recordChanges(plans);
   await mkdir(DIR, { recursive: true });
   const tmp = `${FILE}.${process.pid}.tmp`;
   await writeFile(tmp, `${JSON.stringify(plans, null, 2)}\n`);
