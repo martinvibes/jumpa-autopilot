@@ -12,6 +12,7 @@ import {
   type ChatTurn,
   plainReason,
 } from "@/lib/chat";
+import { dailyUse } from "@/lib/overview";
 import {
   changePlan,
   findPlan,
@@ -49,6 +50,8 @@ Ground rules
 - Never decide yourself whether something is allowed and never shrink an amount: make the call
   and report what the chain said. A refusal is the rule working, not an error.
 - Never say anything happened unless a tool result says so. If a tool returns an error, say so plainly.
+- How much of the daily cap is used comes only from a tool result (savedTodayQor, or the chain's
+  reason on a refusal); never work it out yourself.
 - Every ask to save, withdraw, or see savings, the rule, plans or activity needs a fresh tool call, even if
   the same thing happened earlier in this chat. Never answer those from memory or past replies.
 - Every ask to start, pause, resume or stop a plan needs its tool call, every time. A plan has not
@@ -328,7 +331,13 @@ async function runTool(
             ? await saveNow(amount)
             : await attemptWithdraw(amount);
         const result = withLinks(raw);
-        return { card: { kind: "action", result }, result };
+        // Today's total after an allowed save; a refusal's reason already carries the chain's figure.
+        const today =
+          call.function.name === "save_now" && raw.ok ? await dailyUse() : {};
+        return {
+          card: { kind: "action", result },
+          result: { ...result, ...today },
+        };
       }
       case "show_savings": {
         const raw = await savingsSnapshot();

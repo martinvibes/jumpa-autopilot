@@ -47,6 +47,18 @@ function spentTodayUqor(activity: ActivityEntry[]) {
     .reduce((sum, a) => sum + parseQor(a.amountQor ?? "0"), 0n);
 }
 
+/** Today's allowed saves against the signed daily cap, read from local state only. */
+export async function dailyUse(): Promise<{
+  savedTodayQor: string;
+  dailyCapQor?: string;
+}> {
+  const { activity, mandate } = await readState();
+  return {
+    savedTodayQor: formatQor(spentTodayUqor(activity)),
+    dailyCapQor: mandate?.rule.dailyCapQor,
+  };
+}
+
 export type AgentState = "on" | "revoked" | "expired" | "off" | "unknown";
 
 export interface RuleStatus {
