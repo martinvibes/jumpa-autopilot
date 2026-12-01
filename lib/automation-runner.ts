@@ -113,7 +113,7 @@ async function runSweep(a: Automation, now: Date): Promise<ActionResult[]> {
     console.warn("[triggers] receives:", message(err)),
   );
   const { activity } = await readState();
-  const since = Date.parse(a.createdAt);
+  const since = Date.parse(a.since ?? a.createdAt);
   const seen = new Set(a.handled ?? []);
   const fresh = activity
     .filter(

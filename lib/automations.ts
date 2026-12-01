@@ -63,6 +63,8 @@ export interface Automation {
   pausedReason?: string;
   /** sweep: incoming tx hashes already handled, newest first, so none is swept twice. */
   handled?: string[];
+  /** sweep: transfers before this are left alone; reset on resume, so a pause never catches up. */
+  since?: string;
   /** safety: false once fired, until the wallet climbs back over the line. */
   armed?: boolean;
   /** safety: what each firing did, newest first. */
@@ -103,6 +105,7 @@ export function automationView(a: Automation): AutomationView {
     lastRunAt: a.lastRunAt,
     lastResult: a.lastResult,
     lastNote: a.lastNote,
+    log: a.log,
     pausedReason: a.pausedReason,
     instructionHash: a.instruction.hash,
   };
@@ -303,7 +306,7 @@ export async function createAutomation(
       nextCheckAt: now,
       runs: 0,
       savedQor: "0",
-      ...(draft.kind === "sweep" ? { handled: [] } : {}),
+      ...(draft.kind === "sweep" ? { handled: [], since: now } : {}),
       ...(draft.kind === "safety" ? { armed: true } : {}),
       instruction: { text, signature, hash: mandateHash(text) },
     };
@@ -331,6 +334,17 @@ export async function changeAutomation(
   action: AutomationAction,
   reason?: string,
 ): Promise<Automation> {
+  if (action === "resume") {
+    const list = await readAutomations();
+    const self = list.find((a) => a.id === id);
+    if (
+      self &&
+      list.some((a) => a.id !== id && a.kind === self.kind && isOpen(a))
+    )
+      throw new Error(
+        `You already have a ${self.name} on. End it first to resume this one.`,
+      );
+  }
   let refusal: string | undefined;
   const found = await updateAutomation(id, (a) => {
     if (action === "pause") {
@@ -344,7 +358,9 @@ export async function changeAutomation(
       else {
         a.status = "running";
         a.pausedReason = undefined;
-        a.nextCheckAt = new Date().toISOString();
+        const now = new Date().toISOString();
+        a.nextCheckAt = now;
+        if (a.kind === "sweep") a.since = now;
         if (a.kind === "safety") a.armed = true;
       }
     } else if (isOpen(a)) {

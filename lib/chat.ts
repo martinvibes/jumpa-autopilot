@@ -130,6 +130,8 @@ export interface AutomationView extends AutomationProposal {
   lastResult?: ActionResult;
   /** The latest thing it did, in words, e.g. "Paused 2 plans". */
   lastNote?: string;
+  /** What it did lately, newest first. */
+  log?: { at: string; note: string }[];
   pausedReason?: string;
   /** sha256 of the hybrid-signed instruction. */
   instructionHash: string;
