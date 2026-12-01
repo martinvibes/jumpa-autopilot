@@ -6,6 +6,7 @@ import { PromoBanner } from "@/components/home/promo-banner";
 import { QuickActions } from "@/components/home/quick-actions";
 import { RecentActivity } from "@/components/home/recent-activity";
 import { WalletHeader } from "@/components/home/wallet-header";
+import { PlansSection } from "@/components/plans/plans-section";
 import { AutopilotStatus } from "@/components/rules/autopilot-status";
 import { RiseIn } from "@/components/ui/rise-in";
 import { shorten } from "@/lib/format";
@@ -49,6 +50,12 @@ async function HomeBody() {
         <QuickActions />
       </RiseIn>
       <RiseIn index={3} className="mt-5.25">
+        <PlansSection
+          capQor={rule.state === "on" ? rule.perSaveCapQor : undefined}
+          limit={2}
+        />
+      </RiseIn>
+      <RiseIn index={4} className="mt-5.25">
         <RecentActivity entries={recent} />
       </RiseIn>
     </>
