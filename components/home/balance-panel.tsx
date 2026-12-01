@@ -4,16 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ComponentType, type SVGProps, useEffect, useState } from "react";
+import { ReceiveOptionsSheet } from "@/components/transfer/receive-options-sheet";
+import { SendOptionsSheet } from "@/components/transfer/send-options-sheet";
 import { ArrowDownRightAltIcon } from "@/components/ui/icons/arrow-down-right-alt";
+import { ArrowUpRightIcon } from "@/components/ui/icons/arrow-up-right";
+import { ChevronDownIcon } from "@/components/ui/icons/chevron-down";
 import { EyeIcon } from "@/components/ui/icons/eye";
 import { EyeOffIcon } from "@/components/ui/icons/eye-off";
-import { MoneybagIcon } from "@/components/ui/icons/moneybag";
 import { RefreshCwIcon } from "@/components/ui/icons/refresh-cw";
-import { ShieldCheckOutlineIcon } from "@/components/ui/icons/shield-check-outline";
 import { WalletPlusIcon } from "@/components/ui/icons/wallet-plus";
+import { BalanceSheet } from "@/components/wallet/balance-sheet";
 import { cn } from "@/lib/cn";
 import { displayQor } from "@/lib/format";
-import { chatWith } from "@/lib/routes";
 
 /** Stands in for the digits while the balance is hidden. */
 const MASK = "*".repeat(6);
@@ -26,17 +28,33 @@ const PILL =
 
 const STORAGE_KEY = "autopilot_balance_visible";
 
+type Sheet = "details" | "send" | "receive" | null;
+
 type Pill = {
   label: string;
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
-  href: string;
-  external?: boolean;
+  /** A route, or the chooser sheet the pill raises instead. */
+  to: { href: string } | { sheet: "send" | "receive" };
   flip?: boolean;
 };
 
+/** Jumpa's money pills: Send and Deposit raise their chooser, the vault moves are screens. */
+const PILLS: Pill[] = [
+  {
+    label: "Send",
+    Icon: ArrowDownRightAltIcon,
+    to: { sheet: "send" },
+    flip: true,
+  },
+  { label: "Deposit", Icon: ArrowDownRightAltIcon, to: { sheet: "receive" } },
+  { label: "Top up", Icon: WalletPlusIcon, to: { href: "/top-up" } },
+  { label: "Cash out", Icon: ArrowUpRightIcon, to: { href: "/cash-out" } },
+];
+
 /**
  * Savings on Jumpa's purple card, the wallet they come from, and the money
- * pills under it. The eye masks both amounts; refresh re-reads the chain.
+ * pills under it. The eye masks both amounts, the chip opens the breakdown,
+ * and refresh re-reads the chain.
  */
 export function BalancePanel({
   savedQor,
@@ -51,6 +69,7 @@ export function BalancePanel({
 }) {
   const router = useRouter();
   const [visible, setVisible] = useState(true);
+  const [sheet, setSheet] = useState<Sheet>(null);
   // Each tap adds a full turn, so the icon spins forward without snapping back.
   const [turns, setTurns] = useState(0);
   const ToggleIcon = visible ? EyeOffIcon : EyeIcon;
@@ -70,33 +89,25 @@ export function BalancePanel({
       return !on;
     });
 
-  const pills: Pill[] = [
-    { label: "Save", Icon: WalletPlusIcon, href: chatWith("Save 0.5 QOR now") },
-    {
-      label: "Deposit",
-      Icon: ArrowDownRightAltIcon,
-      href: "/profile",
-    },
-    { label: "Rules", Icon: ShieldCheckOutlineIcon, href: "/rules" },
-    ...(vaultUrl
-      ? [{ label: "Vault", Icon: MoneybagIcon, href: vaultUrl, external: true }]
-      : []),
-  ];
-
   return (
     <section className="flex flex-col gap-3.75">
       <div className="relative isolate overflow-hidden rounded-row bg-jumpa-primary-600 pt-4.75 pb-4.5 pl-5">
         <BalanceCardArt />
 
         <div className="flex flex-col items-start gap-2.5">
-          <span
+          <button
+            type="button"
+            onClick={() => setSheet("details")}
+            aria-haspopup="dialog"
+            aria-expanded={sheet === "details"}
             className={cn(
-              "flex h-7 items-center justify-center rounded-pill px-3.5 text-xs leading-2.5 font-medium tracking-jumpa-snug text-jumpa-white",
+              "tap flex h-7 items-center justify-center gap-1.25 rounded-pill pr-2.5 pl-3.5 text-xs leading-2.5 font-medium tracking-jumpa-snug text-jumpa-white active:scale-95",
               GLASS,
             )}
           >
             Saved by Autopilot
-          </span>
+            <ChevronDownIcon className="size-4" />
+          </button>
 
           <p className="flex h-8.5 items-center gap-2 text-jumpa-white">
             <span className="flex items-baseline gap-1.5 font-semibold tracking-jumpa-snug">
@@ -146,13 +157,8 @@ export function BalancePanel({
         </button>
       </div>
 
-      <nav
-        className={cn(
-          "grid gap-2.25",
-          pills.length === 4 ? "grid-cols-4" : "grid-cols-3",
-        )}
-      >
-        {pills.map(({ label, Icon, href, external, flip }) => {
+      <nav className="grid grid-cols-[70fr_92fr_86fr_96fr] gap-2.25">
+        {PILLS.map(({ label, Icon, to, flip }) => {
           const body = (
             <>
               <Icon
@@ -164,23 +170,41 @@ export function BalancePanel({
               {label}
             </>
           );
-          return external ? (
-            <a
+          return "sheet" in to ? (
+            <button
               key={label}
-              href={href}
-              target="_blank"
-              rel="noreferrer"
+              type="button"
+              onClick={() => setSheet(to.sheet)}
+              aria-haspopup="dialog"
+              aria-expanded={sheet === to.sheet}
               className={PILL}
             >
               {body}
-            </a>
+            </button>
           ) : (
-            <Link key={label} prefetch href={href} className={PILL}>
+            <Link key={label} prefetch href={to.href} className={PILL}>
               {body}
             </Link>
           );
         })}
       </nav>
+
+      {sheet === "details" ? (
+        <BalanceSheet
+          savedQor={savedQor}
+          walletQor={walletQor}
+          vaultUrl={vaultUrl}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+
+      {sheet === "send" ? (
+        <SendOptionsSheet onClose={() => setSheet(null)} />
+      ) : null}
+
+      {sheet === "receive" ? (
+        <ReceiveOptionsSheet onClose={() => setSheet(null)} />
+      ) : null}
     </section>
   );
 }

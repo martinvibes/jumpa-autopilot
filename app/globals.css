@@ -222,6 +222,9 @@
   --text-note: 0.8125rem; /* 13px: card rows, attachments, transcripts */
   --text-bubble: 0.9375rem; /* 15px: chat bubble body */
   --text-intro: 2.375rem; /* 38px: chat intro headline */
+  --text-headline: 2rem; /* 32px: review headline and balance overview */
+  --text-receipt: 3.375rem; /* 54px: amount on a payment receipt */
+  --text-amount: 3.5rem; /* 56px: amount being entered on the keypad screens */
 
   /* Layout. The app is one centred column; this is how wide it is allowed to
      get. Everything that pins to the column edge reads `max-w-app` from here —

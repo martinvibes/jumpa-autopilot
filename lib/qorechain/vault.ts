@@ -114,5 +114,39 @@ export async function ownerDeposit(vault: Hex, amountUqor: bigint) {
   const receipt = await publicClient.waitForTransactionReceipt({
     hash: txHash,
   });
-  return { txHash, windowTx, ok: receipt.status === "success" };
+  return {
+    txHash,
+    windowTx,
+    ok: receipt.status === "success",
+    evmFeeUqor: evmFeeUqor(receipt),
+  };
+}
+
+/** The saver takes savings back: withdraw() on a window scoped to the vault, one tx, fees only. */
+export async function ownerWithdraw(vault: Hex, amountUqor: bigint) {
+  const { txHash: windowTx } = await openScopedWindow({
+    blocks: 60,
+    maxTxs: 1,
+    maxValueUqor: 500_000n,
+    allowedTargets: [vault],
+  });
+  const wallet = await ownerWallet();
+  const txHash = await wallet.sendTransaction({
+    to: vault,
+    data: withdrawCalldata(amountUqor * WEI_PER_UQOR),
+  });
+  const receipt = await publicClient.waitForTransactionReceipt({
+    hash: txHash,
+  });
+  return {
+    txHash,
+    windowTx,
+    ok: receipt.status === "success",
+    evmFeeUqor: evmFeeUqor(receipt),
+  };
+}
+
+/** What an EVM call actually cost, in uqor. */
+function evmFeeUqor(receipt: { gasUsed: bigint; effectiveGasPrice: bigint }) {
+  return (receipt.gasUsed * receipt.effectiveGasPrice) / WEI_PER_UQOR;
 }

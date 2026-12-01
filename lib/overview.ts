@@ -17,6 +17,7 @@ import {
 } from "@/lib/qorechain/network";
 import { totalSavedUqor } from "@/lib/qorechain/vault";
 import { type ActivityEntry, type OwnerEvent, readState } from "@/lib/state";
+import { syncReceives } from "@/lib/wallet";
 
 // Read models for the app screens. Every chain read is guarded, so one slow endpoint never blanks a page.
 
@@ -112,6 +113,7 @@ export interface HomeOverview {
 }
 
 export async function homeOverview(): Promise<HomeOverview> {
+  await guard("incoming transfers", syncReceives());
   const state = await readState();
   const owner = await ownerAccount();
   const [wallet, saved, rule] = await Promise.all([
@@ -198,6 +200,7 @@ export interface ActivityOverview {
 }
 
 export async function activityOverview(): Promise<ActivityOverview> {
+  await guard("incoming transfers", syncReceives());
   const state = await readState();
   return {
     activity: state.activity,
