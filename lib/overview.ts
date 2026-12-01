@@ -223,6 +223,8 @@ const SETUP_LABELS: Record<string, string> = {
   saverPqc: "ML-DSA-87 key registered",
   deployWindow: "Deploy window opened",
   deployVault: "Savings vault deployed",
+  deployAutoPayWindow: "AutoPay deploy window opened",
+  deployAutoPay: "AutoPay contract deployed",
 };
 
 export interface ActivityOverview {
