@@ -7,6 +7,7 @@ import {
   ChatCard,
 } from "@/components/chat/chat-card";
 import type { LinkedRule, RuleProposal } from "@/lib/chat";
+import { CardFooterLink } from "./explorer-link";
 import { TxHash } from "./tx-hash";
 
 /** The limits the agent asks for. Nothing reaches the chain until the saver signs. */
@@ -48,7 +49,11 @@ export function RuleCard({
         <CardRow label="Can only call">vault.deposit()</CardRow>
         <CardRow label="Agent key expires">
           {linked
-            ? new Date(linked.expiresAt).toLocaleDateString()
+            ? new Date(linked.expiresAt).toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })
             : `in ${proposal.days} days`}
         </CardRow>
         {linked ? (
@@ -58,6 +63,7 @@ export function RuleCard({
             <CardRow label="Link tx">
               <TxHash hash={linked.linkTx} />
             </CardRow>
+            {linked.explorer ? <CardFooterLink href={linked.explorer} /> : null}
           </>
         ) : null}
       </ChatCard>
