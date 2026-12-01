@@ -35,7 +35,7 @@ export function mandateText(m: MandateFields): string {
 export const mandateHash = (text: string) => sha256(stringToBytes(text));
 
 /** Saver side: sign with the wallet's secp256k1 key and its ML-DSA-87 key together. */
-export async function signMandate(text: string): Promise<MessageSignature> {
+export async function signAsSaver(text: string): Promise<MessageSignature> {
   const owner = await ownerAccount();
   return signMessage({
     chainId: CHAIN_ID,
@@ -50,19 +50,23 @@ export async function signMandate(text: string): Promise<MessageSignature> {
   });
 }
 
+export const signMandate = signAsSaver;
+
 /**
- * Agent side: accept an instruction only if both signatures verify and the
- * ML-DSA-87 one is under the key the saver registered on chain.
+ * Agent side: accept a saver instruction only if it carries the expected header,
+ * names the signer, and both signatures verify with the ML-DSA-87 one under the
+ * key the saver registered on chain.
  */
-export async function verifyMandate(
+export async function verifySaverSigned(
+  header: string,
   text: string,
   signature: MessageSignature,
   signer: string,
 ) {
-  if (!text.startsWith(`${HEADER}\n`))
-    throw new Error("Not an Autopilot mandate");
+  if (!text.startsWith(`${header}\n`))
+    throw new Error(`Not a "${header}" instruction`);
   if (!text.includes(`\naccount: ${signer}\n`))
-    throw new Error("Mandate names another account");
+    throw new Error("Instruction names another account");
   const { possessionProven } = await verifyMessageWithChain({
     rest: REST,
     chainId: CHAIN_ID,
@@ -73,3 +77,9 @@ export async function verifyMandate(
   });
   return { possessionProven };
 }
+
+export const verifyMandate = (
+  text: string,
+  signature: MessageSignature,
+  signer: string,
+) => verifySaverSigned(HEADER, text, signature, signer);
