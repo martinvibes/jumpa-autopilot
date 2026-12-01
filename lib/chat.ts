@@ -105,7 +105,7 @@ export interface PlanProposal {
   /** Absent on plans signed before payments existed: those save. */
   kind?: PlanKind;
   /** Who a pay plan pays. */
-  payee?: { id: number; name: string };
+  payee?: { id: number; name: string; wallet: string };
   name: string;
   amountQor: string;
   everySeconds: number;
@@ -124,7 +124,7 @@ export interface PlanView extends PlanProposal {
   createdAt: string;
   nextAt: string;
   runs: number;
-  /** Allowed saves only. */
+  /** Allowed saves, or allowed payments for a pay plan. */
   savedQor: string;
   /** Share of the goal saved, 0 to 1; absent without a goal. */
   progress?: number;

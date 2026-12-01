@@ -4,19 +4,21 @@ import { join } from "node:path";
 import type { MessageSignature } from "@qorechain/qoresign";
 import type {
   ActionResult,
+  PlanKind,
   PlanProposal,
   PlanStatus,
   PlanView,
 } from "@/lib/chat";
 import { cleanName } from "@/lib/format";
 import { mandateHash, signAsSaver, verifySaverSigned } from "@/lib/mandate";
+import { listPayees } from "@/lib/payees";
 import { fetchAgentLink } from "@/lib/qorechain/agent";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
 import { CHAIN_ID, formatQor, parseQor } from "@/lib/qorechain/network";
 import { readState } from "@/lib/state";
 
-// Savings plans: the saver signs each one once, the agent runs it on its own (lib/plan-runner.ts),
-// and the chain still enforces the one linked rule on every save, across all plans.
+// Plans: the saver signs each one once, the agent runs it on its own (lib/plan-runner.ts), and the
+// chain still enforces the one linked rule on every run, across all plans. A run saves or pays a payee.
 
 const DIR = join(process.cwd(), ".data");
 const FILE = join(DIR, "plans.json");
@@ -27,12 +29,16 @@ export const PLAN_HEADER = "Jumpa Autopilot plan v1";
 export const LEGACY_HEADER = "Jumpa Autopilot schedule v1";
 
 export const MIN_EVERY_SECONDS = 60;
-export const MAX_EVERY_SECONDS = 7 * 86_400;
+export const MONTH_SECONDS = 30 * 86_400;
+export const MAX_EVERY_SECONDS = MONTH_SECONDS;
 export const MAX_NAME_LENGTH = 40;
 const MAX_OPEN_PLANS = 8;
 
 export interface Plan {
   id: string;
+  /** Absent on plans signed before payments existed: those save. */
+  kind?: PlanKind;
+  payee?: PlanProposal["payee"];
   name: string;
   amountQor: string;
   everySeconds: number;
@@ -52,6 +58,7 @@ export interface Plan {
 /** "every day", "every 6 hours", "every minute". */
 export function describeEvery(seconds: number): string {
   const units: [number, string][] = [
+    [MONTH_SECONDS, "month"],
     [604_800, "week"],
     [86_400, "day"],
     [3_600, "hour"],
@@ -73,6 +80,8 @@ export function planView(plan: Plan): PlanView {
   const goal = plan.goalQor ? parseQor(plan.goalQor) : 0n;
   return {
     id: plan.id,
+    kind: plan.kind ?? "save",
+    payee: plan.payee,
     name: plan.name,
     amountQor: plan.amountQor,
     everySeconds: plan.everySeconds,
@@ -197,30 +206,45 @@ function planText(f: {
   account: string;
   agent: string;
   vault: string;
+  autopay?: string;
   id: string;
+  kind?: PlanKind;
+  payee?: PlanProposal["payee"];
   name: string;
   amountQor: string;
   everySeconds: number;
   goalQor?: string;
 }): string {
+  const pays = f.kind === "pay" && f.payee;
   return [
     PLAN_HEADER,
     `chain: ${CHAIN_ID}`,
     `account: ${f.account}`,
     `agent: ${f.agent}`,
     `vault: ${f.vault}`,
+    ...(pays
+      ? [
+          `autopay: ${f.autopay}`,
+          `payee: ${f.payee?.name} (#${f.payee?.id}, ${f.payee?.wallet})`,
+        ]
+      : []),
     `plan: ${f.name}`,
     `id: ${f.id}`,
-    `save: ${f.amountQor} QOR`,
+    pays ? `pay: ${f.amountQor} QOR` : `save: ${f.amountQor} QOR`,
     `every: ${f.everySeconds} seconds`,
     `goal: ${f.goalQor ? `${f.goalQor} QOR` : "none"}`,
     `issued: ${new Date().toISOString()}`,
   ].join("\n");
 }
 
+/** What the saver or the agent asks for; a pay plan names its payee by id. */
+export type PlanDraft = Omit<PlanProposal, "every" | "payee"> & {
+  payee?: { id: number };
+};
+
 /** Checks a draft against the signed rule; throws in words the saver can act on. */
 export async function validatePlan(
-  input: Omit<PlanProposal, "every">,
+  input: PlanDraft,
   existing?: Plan[],
 ): Promise<PlanProposal> {
   const name = cleanName(input.name);
@@ -229,18 +253,38 @@ export async function validatePlan(
   if (amount <= 0n) throw new Error("The amount must be above zero");
   const everySeconds = Math.round(Number(input.everySeconds));
   if (!(everySeconds >= MIN_EVERY_SECONDS && everySeconds <= MAX_EVERY_SECONDS))
-    throw new Error("Pick how often: between every minute and every week");
+    throw new Error("Pick how often: between every minute and every month");
   const goal = input.goalQor ? parseQor(input.goalQor) : 0n;
   if (input.goalQor && goal <= 0n)
     throw new Error("The goal must be above zero");
 
   const { mandate } = await readState();
   if (!mandate) throw new Error("Sign a savings rule before starting a plan");
+  const kind: PlanKind = input.kind === "pay" ? "pay" : "save";
   const cap = parseQor(mandate.rule.perSaveCapQor);
   if (amount > cap)
     throw new Error(
-      `${formatQor(amount)} QOR is over your ${mandate.rule.perSaveCapQor} QOR per-save cap, so the chain would refuse every save`,
+      kind === "pay"
+        ? `${formatQor(amount)} QOR is over your ${mandate.rule.perSaveCapQor} QOR per-transaction cap, so the chain would refuse every payment`
+        : `${formatQor(amount)} QOR is over your ${mandate.rule.perSaveCapQor} QOR per-save cap, so the chain would refuse every save`,
     );
+
+  let payee: PlanProposal["payee"];
+  if (kind === "pay") {
+    if (!mandate.rule.autopay)
+      throw new Error(
+        "Your signed rule doesn't allow payments yet: sign it again",
+      );
+    const approved = (await listPayees()).find(
+      (p) => p.id === Number(input.payee?.id) && p.active,
+    );
+    if (!approved) throw new Error("Pick one of your approved payees");
+    if (amount > parseQor(approved.maxQor))
+      throw new Error(
+        `${formatQor(amount)} QOR is over the ${approved.maxQor} QOR you approved for ${approved.name}`,
+      );
+    payee = { id: approved.id, name: approved.name, wallet: approved.wallet };
+  }
 
   const plans = existing ?? (await readPlans());
   const open = plans.filter(
@@ -252,6 +296,8 @@ export async function validatePlan(
     throw new Error(`You can run up to ${MAX_OPEN_PLANS} plans at once`);
 
   return {
+    kind,
+    payee,
     name,
     amountQor: formatQor(amount),
     everySeconds,
@@ -261,13 +307,11 @@ export async function validatePlan(
 }
 
 /** The saver signs and starts a plan. The first save is due right away. */
-export async function createPlan(
-  input: Omit<PlanProposal, "every">,
-): Promise<Plan> {
+export async function createPlan(input: PlanDraft): Promise<Plan> {
   return serial(async () => {
     const plans = await readPlans();
     const draft = await validatePlan(input, plans);
-    const { vault } = await readState();
+    const { vault, autopay } = await readState();
     if (!vault) throw new Error("No vault yet. Run npm run chain:setup first.");
     if (!(await fetchAgentLink()))
       throw new Error(
@@ -280,6 +324,7 @@ export async function createPlan(
       account: owner.cosmos,
       agent: agentKey().address,
       vault,
+      autopay,
       id,
       ...draft,
     });
@@ -289,6 +334,8 @@ export async function createPlan(
     const now = new Date().toISOString();
     const plan: Plan = {
       id,
+      kind: draft.kind,
+      payee: draft.payee,
       name: draft.name,
       amountQor: draft.amountQor,
       everySeconds: draft.everySeconds,

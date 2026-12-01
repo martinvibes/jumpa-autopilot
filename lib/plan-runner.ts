@@ -1,4 +1,4 @@
-import { saveNow } from "@/lib/autopilot";
+import { payNow, saveNow } from "@/lib/autopilot";
 import type { ActionResult } from "@/lib/chat";
 import { type Plan, readPlans, updatePlan, verifyPlan } from "@/lib/plans";
 import { formatQor, parseQor } from "@/lib/qorechain/network";
@@ -21,11 +21,22 @@ function verdict(
 ): { nextAt: Date } | { stop: string } {
   const reason = result.reason ?? "";
   if (result.ok) return { nextAt: after(now, everySeconds) };
+  // AutoPay's own refusals repeat on every run until the saver changes the payee.
+  const autopay = reason.match(/^AutoPay (\w+)/)?.[1];
+  if (autopay === "OverPayeeLimit")
+    return {
+      stop: "Each payment is above the most you approved for this payee",
+    };
+  if (autopay === "UnknownPayee" || autopay === "PayeeInactive")
+    return { stop: "This payee is no longer approved in AutoPay" };
   // The daily cap is shared by every plan, so all of them wait for the reset.
   if (/daily/i.test(reason)) return { nextAt: nextUtcMidnight(now) };
   if (/per-tx/i.test(reason))
     return {
-      stop: "Each save in this plan is above the per-save cap you signed, so the chain refuses every one",
+      stop:
+        result.action === "pay"
+          ? "Each payment in this plan is above the per-transaction cap you signed, so the chain refuses every one"
+          : "Each save in this plan is above the per-save cap you signed, so the chain refuses every one",
     };
   if (/expired|revoked|not found|not linked/i.test(reason))
     return { stop: "The agent's link is no longer active on chain" };
@@ -78,10 +89,11 @@ async function runPlan(plan: Plan, now: Date): Promise<ActionResult | null> {
 
   let result: ActionResult;
   try {
-    result = await saveNow(formatQor(amount), "schedule", {
-      id: plan.id,
-      name: plan.name,
-    });
+    const run = { id: plan.id, name: plan.name };
+    result =
+      plan.kind === "pay" && plan.payee
+        ? await payNow(plan.payee, formatQor(amount), "schedule", run)
+        : await saveNow(formatQor(amount), "schedule", run);
   } catch (err) {
     const transient = isTransient(err);
     await updatePlan(plan.id, (p) => {
