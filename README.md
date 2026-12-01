@@ -47,10 +47,13 @@ ship inside.
 | Screen | What it does |
 | --- | --- |
 | `/` Landing | What Autopilot is, how the chain enforces it, and live testnet proof you can open on the explorer |
-| `/home` Home | Vault balance, the agent's status and today's spend against the daily cap, promo snaps, quick actions (Send, Swap, Naira savings and Cards are marked **Soon**), savings plans and recent activity |
-| `/home/chat` Chat | Type, send a **voice note**, or **attach a payslip or statement** and the agent suggests a rule. Replies are short and formatted; every on-chain step shows as a card with its explorer link |
+| `/home` Home | Vault balance, Send · Deposit · Top up · Cash out, the agent's status and today's spend against the daily cap, promo snaps, quick actions (Swap, Naira savings and Cards are marked **Soon**), savings plans and recent activity |
+| `/home/chat` Chat | Type, send a **voice note**, or **attach a payslip or statement** and the agent suggests a rule. Replies are short and formatted; every on-chain step shows as a card with its explorer link. Past chats stay under **Recent** |
+| `/send` Send | Send QOR to any `qor1…` or `0x…` address, with recent accounts, a review step and a receipt |
+| `/receive` Receive | Your address with a QR code and copy button; incoming QOR shows up in Activity |
+| `/top-up` · `/cash-out` | Move QOR between your wallet and your savings vault yourself, signed with your own keys |
 | `/rules` Rules | The limits that are live on chain, a daily meter, every savings plan, the signed mandate, and **Revoke agent** |
-| `/activity` Activity | Every save, refusal and rule change, each with the chain's verdict and a link to the tx |
+| `/activity` Activity | Every save, refusal, send, receive and rule change, with filters; tap one for its receipt and the tx link |
 | `/profile` Me | The saver's addresses and post-quantum key, the agent and relayer keys, and the network (biometrics, recovery phrase and notifications are marked **Soon**) |
 
 What the agent can do from chat:
