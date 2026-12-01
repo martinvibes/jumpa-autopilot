@@ -1,4 +1,6 @@
+import Image from "next/image";
 import { Fragment, type ReactNode } from "react";
+import { cn } from "@/lib/cn";
 
 /** Jumpa's grey history card; rows inside are split by hairlines. */
 export function ActivityCard({ children }: { children: ReactNode[] }) {
@@ -17,14 +19,37 @@ export function ActivityCard({ children }: { children: ReactNode[] }) {
   );
 }
 
-/** Shown in place of the card before the agent has done anything. */
-export function ActivityEmpty({ children }: { children: ReactNode }) {
+/** Jumpa's empty history art with a line on what will land here. */
+export function ActivityEmpty({
+  title = "No activity yet",
+  children,
+  className,
+}: {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-surface border border-jumpa-neutral-60 bg-jumpa-neutral-50 px-6 py-8 text-center">
-      <p className="text-sm leading-4.5 font-semibold text-jumpa-black">
-        Nothing yet
+    <div
+      className={cn(
+        "flex flex-col items-center text-center text-jumpa-ink-muted",
+        className,
+      )}
+    >
+      <Image
+        src="/images/transactions/empty.svg"
+        alt=""
+        width={131}
+        height={148}
+        unoptimized
+        className="h-28 w-25"
+      />
+      <p className="mt-5 text-xs leading-4 font-medium tracking-jumpa-snug text-jumpa-black">
+        {title}
       </p>
-      <p className="text-xs leading-4.5 text-jumpa-neutral-450">{children}</p>
+      <p className="mt-1.5 max-w-64 text-2xs leading-3.5 tracking-jumpa-snug">
+        {children}
+      </p>
     </div>
   );
 }

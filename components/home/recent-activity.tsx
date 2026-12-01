@@ -1,17 +1,22 @@
 import Link from "next/link";
-import {
-  ActivityCard,
-  ActivityEmpty,
-} from "@/components/activity/activity-list";
-import { ActivityRow } from "@/components/activity/activity-row";
+import { ActivityEmpty } from "@/components/activity/activity-list";
+import { ActivityRows } from "@/components/activity/activity-rows";
+import { buildFeed, feedParties } from "@/lib/activity-feed";
 import type { ActivityEntry } from "@/lib/state";
 import { HomeSection } from "./home-section";
 
-/** The agent's last few actions, each with the chain's verdict. */
-export function RecentActivity({ entries }: { entries: ActivityEntry[] }) {
+/** The last few moves, each opening its receipt. */
+export async function RecentActivity({
+  entries,
+}: {
+  entries: ActivityEntry[];
+}) {
+  const items = entries.length
+    ? buildFeed({ activity: entries, parties: await feedParties() })
+    : [];
   return (
     <HomeSection
-      title="Agent Activity"
+      title="Recent Activity"
       className="gap-4"
       action={
         <Link prefetch href="/activity" className="tap active:scale-95">
@@ -19,17 +24,15 @@ export function RecentActivity({ entries }: { entries: ActivityEntry[] }) {
         </Link>
       }
     >
-      {entries.length ? (
-        <ActivityCard>
-          {entries.map((entry) => (
-            <ActivityRow key={`${entry.at}-${entry.txHash}`} entry={entry} />
-          ))}
-        </ActivityCard>
+      {items.length ? (
+        <ActivityRows items={items} />
       ) : (
-        <ActivityEmpty>
-          Ask the agent to save and every allowed or refused action lands here,
-          with its proof on chain.
-        </ActivityEmpty>
+        <div className="rounded-surface border border-jumpa-neutral-60 bg-jumpa-neutral-50 px-5 py-6">
+          <ActivityEmpty>
+            Ask Autopilot to save and every move lands here, with the chain's
+            verdict on it.
+          </ActivityEmpty>
+        </div>
       )}
     </HomeSection>
   );

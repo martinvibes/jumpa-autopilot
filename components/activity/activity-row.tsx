@@ -2,207 +2,94 @@ import type { ComponentType, SVGProps } from "react";
 import { ArrowUpIcon } from "@/components/ui/icons/arrow-up";
 import { LinkIcon } from "@/components/ui/icons/link";
 import { LockIcon } from "@/components/ui/icons/lock";
-import { MinusBoldIcon } from "@/components/ui/icons/minus-bold";
+import { MoneyInsertIcon } from "@/components/ui/icons/money-insert";
+import { MoneyWithdrawalIcon } from "@/components/ui/icons/money-withdrawal";
+import { PiggyBankIcon } from "@/components/ui/icons/piggy-bank";
 import { ShieldCheckIcon } from "@/components/ui/icons/shield-check";
+import { SlidersIcon } from "@/components/ui/icons/sliders";
 import { LocalTime } from "@/components/ui/local-time";
+import type { FeedItem, FeedKind, FeedTone } from "@/lib/activity-feed";
 import { cn } from "@/lib/cn";
-import { explorerTx } from "@/lib/qorechain/network";
-import type { ActivityEntry, OwnerEvent } from "@/lib/state";
-import { refusalSummary } from "./refusal";
 
-/** Row colours from Jumpa's history: green into the vault, rose refused, purple for the saver's own wallet. */
-const TONE = {
-  allowed: {
-    disc: "bg-jumpa-success-50 text-jumpa-success-500",
-    amount: "text-jumpa-success-500",
-  },
-  refused: {
-    disc: "bg-jumpa-rose-50 text-jumpa-rose-500",
-    amount: "text-jumpa-rose-500",
-  },
-  owner: {
-    disc: "bg-jumpa-primary-50 text-jumpa-primary-600",
-    amount: "text-jumpa-black",
-  },
-} as const;
+/** One glyph per kind; `spin` carries the rotation it is drawn at. */
+const GLYPH: Record<
+  FeedKind,
+  { Icon: ComponentType<SVGProps<SVGSVGElement>>; spin?: string }
+> = {
+  save: { Icon: PiggyBankIcon },
+  withdraw: { Icon: MoneyWithdrawalIcon },
+  "top-up": { Icon: MoneyInsertIcon },
+  "cash-out": { Icon: MoneyWithdrawalIcon },
+  send: { Icon: ArrowUpIcon },
+  receive: { Icon: ArrowUpIcon, spin: "-scale-y-100" },
+  linked: { Icon: LinkIcon },
+  "rule-updated": { Icon: SlidersIcon },
+  revoked: { Icon: LockIcon },
+  setup: { Icon: ShieldCheckIcon },
+};
 
-type Tone = keyof typeof TONE;
+/** Jumpa's amount colours: green in, rose out or refused, black for a signed change. */
+export const AMOUNT: Record<FeedTone, string> = {
+  in: "text-jumpa-success-500",
+  out: "text-jumpa-rose-500",
+  refused: "text-jumpa-rose-500",
+  failed: "text-jumpa-rose-500",
+  owner: "text-jumpa-black",
+};
 
-/** The shared row body: tinted disc, what and when, then amount over status. Opens the receipt on the explorer. */
-function Row({
-  tone,
-  Icon,
-  iconClass = "size-3.5",
-  title,
-  detail,
-  at,
-  amount,
-  status,
-  txHash,
-  footnote,
+/** Jumpa's home history row: white disc, what and when, amount over status. Tapping opens the receipt. */
+export function ActivityRow({
+  item,
+  time = "short",
+  onSelect,
 }: {
-  tone: Tone;
-  Icon: ComponentType<SVGProps<SVGSVGElement>>;
-  iconClass?: string;
-  title: string;
-  detail?: string;
-  at?: string;
-  amount?: string;
-  status: string;
-  txHash?: string;
-  /** A line under the row, e.g. the chain's full refusal. */
-  footnote?: string;
+  item: FeedItem;
+  /** `clock` under a day heading, `short` where rows carry their own date. */
+  time?: "clock" | "short";
+  onSelect: (item: FeedItem) => void;
 }) {
-  const body = (
-    <>
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full",
-          TONE[tone].disc,
-        )}
-      >
-        <Icon className={iconClass} />
+  const { Icon, spin } = GLYPH[item.kind];
+  const flagged = item.tone === "refused" || item.tone === "failed";
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item)}
+      aria-label={`${item.title}, ${item.status}. Open the receipt`}
+      className="flex w-full items-center gap-1.5 text-left tap active:scale-[0.98]"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-jumpa-white">
+          <Icon className={cn("size-6 text-jumpa-black", spin)} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-sm leading-4 font-semibold text-jumpa-black">
+            {item.title}
+          </span>
+          <span className="truncate text-xs leading-3.5 font-medium text-jumpa-neutral-700">
+            {item.at ? <LocalTime at={item.at} format={time} /> : null}
+            {item.at ? " · " : null}
+            {item.subtitle}
+          </span>
+        </span>
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-sm leading-4 font-semibold text-jumpa-black">
-          {title}
-        </span>
-        <span className="truncate text-xs leading-3.5 font-medium text-jumpa-neutral-400">
-          {at ? <LocalTime at={at} /> : null}
-          {at && detail ? " · " : null}
-          {detail}
-        </span>
-      </span>
-
-      <span className="flex shrink-0 flex-col items-end gap-1 text-right">
-        {amount ? (
+      <span className="flex shrink-0 flex-col items-end gap-0.5 text-right">
+        {item.amount ? (
           <span
-            className={cn("text-sm leading-4 font-semibold", TONE[tone].amount)}
+            className={cn("text-sm leading-4 font-semibold", AMOUNT[item.tone])}
           >
-            {amount}
+            {item.amount}
           </span>
         ) : null}
         <span
           className={cn(
             "text-xs leading-3.5 font-medium",
-            tone === "refused" ? "text-jumpa-danger" : "text-jumpa-neutral-775",
+            flagged ? "text-jumpa-danger" : "text-jumpa-neutral-775",
           )}
         >
-          {status}
+          {item.status}
         </span>
       </span>
-    </>
-  );
-
-  const line = <span className="flex items-center gap-3">{body}</span>;
-  const content = footnote ? (
-    <span className="flex flex-col gap-2">
-      {line}
-      {/* Indented past the disc so it reads as part of the row. */}
-      <span className="ml-12 rounded-row bg-jumpa-rose-50 px-2.5 py-1.5 font-mono text-2xs leading-3.5 break-words text-jumpa-rose-500">
-        {/* Clamped on an inner box so the padding never shows a cut line. */}
-        <span title={footnote} className="line-clamp-2">
-          {footnote}
-        </span>
-      </span>
-    </span>
-  ) : (
-    line
-  );
-  if (!txHash) return <div>{content}</div>;
-  return (
-    <a
-      href={explorerTx(txHash)}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`${title}, ${status}. Open on the explorer`}
-      className="block tap active:scale-[0.98]"
-    >
-      {content}
-    </a>
-  );
-}
-
-/** One agent action and the chain's verdict on it. `full` adds the chain's own words under a refusal. */
-export function ActivityRow({
-  entry,
-  full = false,
-}: {
-  entry: ActivityEntry;
-  full?: boolean;
-}) {
-  const amount = entry.amountQor ? `${entry.amountQor} QOR` : undefined;
-  const verb = entry.action === "save" ? "Save" : "Withdraw";
-  if (entry.ok) {
-    return (
-      <Row
-        tone="allowed"
-        Icon={ArrowUpIcon}
-        iconClass="size-3.5 -scale-y-100"
-        title="Saved to vault"
-        detail={entry.trigger === "schedule" ? "on schedule" : "by the agent"}
-        at={entry.at}
-        amount={`+${amount ?? ""}`}
-        status="Allowed"
-        txHash={entry.txHash}
-      />
-    );
-  }
-  return (
-    <Row
-      tone="refused"
-      Icon={MinusBoldIcon}
-      iconClass="size-3"
-      title={`${verb} attempt`}
-      detail={refusalSummary(entry.reason)}
-      at={entry.at}
-      amount={amount}
-      status="Refused"
-      txHash={entry.txHash}
-      footnote={full ? entry.reason : undefined}
-    />
-  );
-}
-
-const EVENT = {
-  linked: { title: "Agent linked", Icon: LinkIcon, status: "Signed" },
-  "rule-updated": {
-    title: "Rule updated",
-    Icon: ShieldCheckIcon,
-    status: "Signed",
-  },
-  revoked: { title: "Agent revoked", Icon: LockIcon, status: "Signed" },
-} as const;
-
-/** Something the saver's own wallet signed. */
-export function OwnerEventRow({ event }: { event: OwnerEvent }) {
-  const { title, Icon, status } = EVENT[event.kind];
-  return (
-    <Row
-      tone="owner"
-      Icon={Icon}
-      iconClass="size-4"
-      title={title}
-      detail="hybrid-signed"
-      at={event.at}
-      status={status}
-      txHash={event.txHash}
-    />
-  );
-}
-
-/** A one-time setup transaction. */
-export function SetupRow({ label, txHash }: { label: string; txHash: string }) {
-  return (
-    <Row
-      tone="owner"
-      Icon={ShieldCheckIcon}
-      iconClass="size-4"
-      title={label}
-      detail="chain setup"
-      status="Confirmed"
-      txHash={txHash}
-    />
+    </button>
   );
 }

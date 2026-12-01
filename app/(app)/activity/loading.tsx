@@ -5,7 +5,7 @@ import { TAB_COPY } from "@/lib/routes";
 export default function ActivityLoading() {
   return (
     <TabScreen {...TAB_COPY.activity}>
-      <SkeletonStack heights={["h-22", "h-96", "h-40"]} />
+      <SkeletonStack heights={["h-22", "h-8.25", "h-96"]} />
     </TabScreen>
   );
 }
