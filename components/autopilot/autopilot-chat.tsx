@@ -32,6 +32,15 @@ import {
   isAudioAttachment,
   withAttachmentNotes,
 } from "@/lib/chat-attachments";
+import {
+  deleteChat,
+  loadChats,
+  readActiveChat,
+  type SavedChat,
+  saveChat,
+  settle,
+  writeActiveChat,
+} from "@/lib/chat-history";
 import { ActionCard } from "./action-card";
 import { ActivityCard } from "./activity-card";
 import { AutopilotHeader } from "./autopilot-header";
@@ -72,6 +81,17 @@ const SUGGESTIONS: Suggestion[] = [
 
 const newId = () => crypto.randomUUID();
 
+/** Entries with their live file URLs, for chats opened during this visit; storage keeps them without. */
+const live = new Map<string, ChatEntry[]>();
+
+const revokeUrls = (entries: ChatEntry[] = []) => {
+  for (const entry of entries)
+    for (const item of entry.items)
+      if (item.kind === "attachments")
+        for (const file of item.items)
+          if (file.url) URL.revokeObjectURL(file.url);
+};
+
 /** The model reads text only: typed words, voice transcripts and the reader's notes on files. */
 function toTurns(entries: ChatEntry[]): ChatTurn[] {
   return entries.flatMap((entry) => {
@@ -106,14 +126,51 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 /** Jumpa's chat screen, wired to an agent whose limits live on chain. */
 export function AutopilotChat() {
+  const [chatId, setChatId] = useState(newId);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState("");
   const [responding, setResponding] = useState(false);
   const [signing, setSigning] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [chats, setChats] = useState<SavedChat[]>([]);
+  // History lives in the browser, so the deep link waits until it has been read.
+  const [ready, setReady] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
+  /** A reopened chat is shown as it was, without moving it to the top of the list. */
+  const reopened = useRef(false);
+
+  const open = useCallback((chat: SavedChat) => {
+    reopened.current = true;
+    const restored = settle(live.get(chat.id) ?? chat.entries);
+    entriesRef.current = restored;
+    setChatId(chat.id);
+    setEntries(restored);
+    setDismissed(new Set(chat.dismissed));
+    setDraft("");
+    writeActiveChat(chat.id);
+  }, []);
+
+  useEffect(() => {
+    const saved = loadChats();
+    setChats(saved);
+    const active = saved.find((chat) => chat.id === readActiveChat());
+    if (active) open(active);
+    setReady(true);
+  }, [open]);
+
+  // Every change is kept, so "+" or leaving the screen never loses a thread.
+  useEffect(() => {
+    if (!ready || !entries.length) return;
+    live.set(chatId, entries);
+    if (reopened.current) {
+      reopened.current = false;
+      return;
+    }
+    setChats(saveChat({ id: chatId, entries, dismissed: [...dismissed] }));
+    writeActiveChat(chatId);
+  }, [ready, chatId, entries, dismissed]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever the thread grows
   useEffect(() => {
@@ -261,27 +318,57 @@ export function AutopilotChat() {
     addAgent([{ kind: "text", text: "No problem, **nothing was signed**." }]);
   };
 
-  const startOver = () => {
-    for (const entry of entries) {
-      for (const item of entry.items) {
-        if (item.kind !== "attachments") continue;
-        for (const file of item.items)
-          if (file.url) URL.revokeObjectURL(file.url);
-      }
-    }
+  /** "+" keeps the current thread in Recent and opens an empty one. */
+  const startNew = useCallback(() => {
+    entriesRef.current = [];
+    setChatId(newId());
     setEntries([]);
     setDismissed(new Set());
+    setDraft("");
+    writeActiveChat(null);
+  }, []);
+
+  const remove = (id: string) => {
+    revokeUrls(live.get(id));
+    live.delete(id);
+    deleteChat(id);
+    setChats((prev) => prev.filter((chat) => chat.id !== id));
+    if (id === chatId) startNew();
   };
 
+  const select = (id: string) => {
+    const chat = chats.find((c) => c.id === id);
+    if (chat) open(chat);
+  };
+
+  const prompted = useCallback(
+    (text: string) => {
+      // A prompt from elsewhere in the app starts its own thread.
+      if (entriesRef.current.length) startNew();
+      send(text);
+    },
+    [send, startNew],
+  );
+
+  const busy = responding || signing !== null;
   const started = entries.length > 0;
 
   return (
     <div className="relative isolate mx-auto flex min-h-dvh max-w-app flex-col pb-4">
-      <Suspense fallback={null}>
-        <DeepLinkPrompt onPrompt={send} />
-      </Suspense>
+      {ready ? (
+        <Suspense fallback={null}>
+          <DeepLinkPrompt onPrompt={prompted} />
+        </Suspense>
+      ) : null}
       <ChatBackdrop soft={started} />
-      <AutopilotHeader onNew={startOver} />
+      <AutopilotHeader
+        chats={chats}
+        activeId={entries.length ? chatId : null}
+        busy={busy}
+        onNew={startNew}
+        onSelect={select}
+        onDelete={remove}
+      />
 
       {started ? (
         <>
@@ -354,7 +441,7 @@ export function AutopilotChat() {
           value={draft}
           onChange={setDraft}
           onSend={(attachments, text) => send(text ?? draft, attachments)}
-          disabled={responding || signing !== null}
+          disabled={busy}
         />
       </ChatDock>
     </div>

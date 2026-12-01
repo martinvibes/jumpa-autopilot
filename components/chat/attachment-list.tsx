@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { VoicePlayer } from "@/components/chat/voice-player";
 import { FileIcon } from "@/components/ui/icons/file";
+import { ImageIcon } from "@/components/ui/icons/image";
+import { MicrophoneIcon } from "@/components/ui/icons/microphone";
 import { XmarkIcon } from "@/components/ui/icons/xmark";
 import {
   type ChatAttachment,
@@ -24,10 +26,15 @@ export function AttachmentList({
   const [zoomed, setZoomed] = useState<ChatAttachment | null>(null);
   const [scale, setScale] = useState(1);
 
-  const images = items.filter((item) => isImageAttachment(item.mime));
+  // A chat reopened from history keeps files without their URL; those show as rows.
+  const images = items.filter(
+    (item) => item.url && isImageAttachment(item.mime),
+  );
   const voice = items.filter((item) => isAudioAttachment(item.mime));
   const files = items.filter(
-    (item) => !isImageAttachment(item.mime) && !isAudioAttachment(item.mime),
+    (item) =>
+      !isAudioAttachment(item.mime) &&
+      !(item.url && isImageAttachment(item.mime)),
   );
 
   const close = () => {
@@ -83,25 +90,45 @@ export function AttachmentList({
               align={align}
               transcript={transcript}
             />
-          ) : null,
-        )}
-
-        {files.map((item) => (
-          <span
-            key={item.id}
-            className="flex max-w-full items-center gap-2 rounded-surface bg-jumpa-neutral-95 px-3 py-2.5"
-          >
-            <FileIcon className="size-6 shrink-0 text-jumpa-primary-600" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate text-note leading-4 font-medium text-jumpa-black">
-                {item.name}
-              </span>
-              <span className="text-caption leading-3.5 text-jumpa-neutral-425">
-                {formatFileSize(item.size)}
+          ) : (
+            <span
+              key={item.id}
+              className="flex max-w-full items-start gap-2 rounded-surface bg-jumpa-neutral-95 px-3 py-2.5"
+            >
+              <MicrophoneIcon className="size-5 shrink-0 text-jumpa-primary-600" />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-note leading-4 font-medium text-jumpa-black">
+                  Voice note
+                </span>
+                {transcript ? (
+                  <span className="line-clamp-3 text-caption leading-3.5 text-jumpa-neutral-500">
+                    {transcript}
+                  </span>
+                ) : null}
               </span>
             </span>
-          </span>
-        ))}
+          ),
+        )}
+
+        {files.map((item) => {
+          const Icon = isImageAttachment(item.mime) ? ImageIcon : FileIcon;
+          return (
+            <span
+              key={item.id}
+              className="flex max-w-full items-center gap-2 rounded-surface bg-jumpa-neutral-95 px-3 py-2.5"
+            >
+              <Icon className="size-6 shrink-0 text-jumpa-primary-600" />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-note leading-4 font-medium text-jumpa-black">
+                  {item.name}
+                </span>
+                <span className="text-caption leading-3.5 text-jumpa-neutral-425">
+                  {formatFileSize(item.size)}
+                </span>
+              </span>
+            </span>
+          );
+        })}
       </div>
 
       {zoomed ? (
