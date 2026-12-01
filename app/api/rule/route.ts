@@ -1,5 +1,6 @@
 import { approveRule } from "@/lib/autopilot";
 import type { RuleProposal } from "@/lib/chat";
+import { explorerTx } from "@/lib/qorechain/network";
 
 export const maxDuration = 60;
 
@@ -9,7 +10,10 @@ export async function POST(request: Request) {
   if (!proposal)
     return Response.json({ error: "Missing rule" }, { status: 400 });
   try {
-    return Response.json({ rule: await approveRule(proposal) });
+    const rule = await approveRule(proposal);
+    return Response.json({
+      rule: { ...rule, explorer: explorerTx(rule.linkTx) },
+    });
   } catch (err) {
     console.error("[rule]", err);
     const message = err instanceof Error ? err.message : "Signing failed";

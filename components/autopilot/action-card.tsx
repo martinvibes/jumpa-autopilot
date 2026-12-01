@@ -6,6 +6,7 @@ import {
   ChatCard,
 } from "@/components/chat/chat-card";
 import type { ActionResult } from "@/lib/chat";
+import { CardFooterLink } from "./explorer-link";
 import { TxHash } from "./tx-hash";
 
 const TITLE = {
@@ -30,14 +31,13 @@ export function ActionCard({ result }: { result: ActionResult }) {
       {result.amountQor ? (
         <CardRow label="Amount">{result.amountQor} QOR</CardRow>
       ) : null}
-      {result.reason ? (
-        <CardRow label="Chain said">{result.reason}</CardRow>
-      ) : null}
+      {result.reason ? <CardRow label="Why">{result.reason}</CardRow> : null}
       {result.txHash ? (
         <CardRow label="Tx">
           <TxHash hash={result.txHash} />
         </CardRow>
       ) : null}
+      {result.explorer ? <CardFooterLink href={result.explorer} /> : null}
     </ChatCard>
   );
 }
