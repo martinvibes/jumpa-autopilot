@@ -7,6 +7,7 @@ import {
   signProofOfPossession,
 } from "@qorechain/sdk";
 import { hexToBytes } from "viem";
+import { feeUqor, OWNER_GAS } from "./fees";
 import { ownerAccount } from "./keys";
 import { CHAIN_ID, DENOM, REST, RPC } from "./network";
 
@@ -38,10 +39,9 @@ export async function ownerBroadcast(
     rest: REST,
     signMode: opts.classical ? "classical" : "hybrid",
   });
-  const gas = opts.gas ?? 800_000;
-  // 0.15 uqor per gas, the SDK's default price above the 0.1 floor.
+  const gas = opts.gas ?? OWNER_GAS;
   const fee = {
-    amount: [{ denom: DENOM, amount: String(Math.ceil(gas * 0.15)) }],
+    amount: [{ denom: DENOM, amount: feeUqor(gas).toString() }],
     gas: String(gas),
   };
   const transport = await StargateClient.connect(RPC);
