@@ -61,7 +61,14 @@ export async function linkAgentMsgs(rule: AgentRule): Promise<EncodeObject[]> {
 export async function fetchAgentLink() {
   const owner = await ownerAccount();
   const agent = agentKey().address.toLowerCase().slice(2);
-  const keys = await fetchAuthenticators({ rest: REST, address: owner.cosmos });
+  const keys = await fetchAuthenticators({
+    rest: REST,
+    address: owner.cosmos,
+  }).catch((err: unknown) => {
+    // The chain answers 404 until the account's first authenticator exists.
+    if (err instanceof Error && err.message.includes("not found")) return [];
+    throw err;
+  });
   return keys.find(
     (k) =>
       k.pubkeyHex.toLowerCase().replace(/^0x/, "") === agent &&
