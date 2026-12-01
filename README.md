@@ -1,5 +1,7 @@
 # Jumpa Autopilot
 
+![Jumpa Autopilot: savings on autopilot, limits on chain](docs/cover.png)
+
 **A chat-first savings agent whose spending limits are enforced by QoreChain, not by the AI.**
 
 You tell the agent what to save in plain words. It drafts a rule, you sign that rule with a
