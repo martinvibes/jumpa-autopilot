@@ -17,9 +17,3 @@ export const PAYEE_CATEGORY: Record<
   family: { label: "Family", Icon: UsersIcon },
   other: { label: "Other", Icon: ReceiptAltIcon },
 };
-
-/** Digits and one point, six places at most: QOR's own precision. */
-export const sanitiseQor = (raw: string) => {
-  const [whole, ...rest] = raw.replace(/[^\d.]/g, "").split(".");
-  return rest.length ? `${whole}.${rest.join("").slice(0, 6)}` : whole;
-};

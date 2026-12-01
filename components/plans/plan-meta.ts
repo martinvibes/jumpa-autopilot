@@ -1,4 +1,7 @@
-import type { PlanStatus, PlanView } from "@/lib/chat";
+import type { ComponentType, SVGProps } from "react";
+import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
+import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
+import type { PlanKind, PlanStatus, PlanView } from "@/lib/chat";
 
 /** Lime is the app's "done", purple "working", grey "resting", red "ended early". */
 export const PLAN_STATUS: Record<
@@ -56,3 +59,36 @@ export const FREQUENCIES = [
   { label: "Weekly", seconds: 604_800 },
   { label: "Monthly", seconds: 2_592_000 },
 ] as const;
+
+/** The words and glyph that change between a savings plan and a payment plan. */
+export const PLAN_KIND: Record<
+  PlanKind,
+  {
+    Icon: ComponentType<SVGProps<SVGSVGElement>>;
+    done: string;
+    next: string;
+    total: string;
+    run: string;
+    kept: string;
+  }
+> = {
+  save: {
+    Icon: CalendarDaysIcon,
+    done: "saved",
+    next: "Next save",
+    total: "Saved by this plan",
+    run: "save",
+    kept: "Saves already made stay in your vault.",
+  },
+  pay: {
+    Icon: ReceiptAltIcon,
+    done: "paid",
+    next: "Next payment",
+    total: "Paid by this plan",
+    run: "payment",
+    kept: "Payments already made stay with the payee.",
+  },
+};
+
+export const planKind = (plan: Pick<PlanView, "kind">) =>
+  PLAN_KIND[plan.kind ?? "save"];

@@ -1,12 +1,11 @@
-import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { CheckIcon } from "@/components/ui/icons/check";
 import { ChevronRightIcon } from "@/components/ui/icons/chevron-right";
 import { LocalTime } from "@/components/ui/local-time";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import type { PlanView } from "@/lib/chat";
-import { cadence, PLAN_STATUS, percent } from "./plan-meta";
+import { cadence, PLAN_STATUS, percent, planKind } from "./plan-meta";
 
-/** One plan in the list: what it saves, how far along, and when it runs next. */
+/** One plan in the list: what it saves or pays, how far along, and when it runs next. */
 export function PlanTile({
   plan,
   onOpen,
@@ -16,7 +15,8 @@ export function PlanTile({
 }) {
   const status = PLAN_STATUS[plan.status];
   const done = plan.status === "completed";
-  const Icon = done ? CheckIcon : CalendarDaysIcon;
+  const words = planKind(plan);
+  const Icon = done ? CheckIcon : words.Icon;
 
   return (
     // inset-ring, not border: the card keeps the same box whatever its stroke.
@@ -55,7 +55,7 @@ export function PlanTile({
             {plan.savedQor} QOR
           </span>
           <span className="min-w-0 truncate text-xs leading-4 text-jumpa-neutral-500">
-            {plan.goalQor ? `of ${plan.goalQor} QOR` : "saved"}
+            {plan.goalQor ? `of ${plan.goalQor} QOR` : words.done}
           </span>
         </span>
         {plan.goalQor ? (
@@ -68,7 +68,7 @@ export function PlanTile({
           <span className="min-w-0 truncate font-medium text-jumpa-neutral-500">
             {plan.status === "running" ? (
               <>
-                Next save <LocalTime at={plan.nextAt} />
+                {words.next} <LocalTime at={plan.nextAt} />
               </>
             ) : (
               (plan.pausedReason ?? status.label)
