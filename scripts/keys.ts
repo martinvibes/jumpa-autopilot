@@ -20,6 +20,9 @@ if (!has("RELAYER_MNEMONIC"))
   additions.push(`RELAYER_MNEMONIC="${generateMnemonic(english)}"`);
 if (!has("AGENT_PRIVATE_KEY"))
   additions.push(`AGENT_PRIVATE_KEY=${generatePrivateKey()}`);
+// Testnet stand-in addresses for payees added without one.
+if (!has("DEMO_BILLERS_MNEMONIC"))
+  additions.push(`DEMO_BILLERS_MNEMONIC="${generateMnemonic(english)}"`);
 
 if (additions.length) {
   const prefix = env && !env.endsWith("\n") ? "\n" : "";
