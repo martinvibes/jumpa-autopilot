@@ -45,14 +45,21 @@ export async function ownerBroadcast(
     gas: String(gas),
   };
   const transport = await StargateClient.connect(RPC);
-  try {
-    const result = await signer.signAndBroadcast(transport, {
+  const send = async () =>
+    signer.signAndBroadcast(transport, {
       chainId: CHAIN_ID,
       ...(await accountSequence(owner.cosmos)),
       fee,
       messages,
       memo: opts.memo,
     });
+  try {
+    let result = await send().catch((err: unknown) => {
+      if (isSequenceMismatch(err)) return send();
+      throw err;
+    });
+    // Another owner tx landed between the sequence read and the broadcast; sign again once.
+    if (result.code === SEQUENCE_MISMATCH) result = await send();
     if (result.code !== 0) {
       throw new Error(
         `Tx ${result.transactionHash} failed (code ${result.code}): ${result.rawLog}`,
@@ -62,6 +69,13 @@ export async function ownerBroadcast(
   } finally {
     transport.disconnect();
   }
+}
+
+// Cosmos SDK error code for "account sequence mismatch".
+const SEQUENCE_MISMATCH = 32;
+
+function isSequenceMismatch(err: unknown) {
+  return err instanceof Error && /sequence mismatch/i.test(err.message);
 }
 
 /** Register the saver's ML-DSA-87 key once; every later tx from this wallet is hybrid-signed. */

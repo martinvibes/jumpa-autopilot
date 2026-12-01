@@ -5,9 +5,11 @@ import {
   type EncodeObject,
   fetchAuthenticators,
   fetchAuthNonce,
+  fetchSpendingRules,
   linkAuthenticatorMsgs,
   QoreTxError,
   resolveEvmAuthDigestVersion,
+  revokeAuthenticatorMsg,
   signAuthenticatorLinkEip191,
 } from "@qorechain/sdk";
 import { type Hex, hexToBytes, toFunctionSelector } from "viem";
@@ -57,8 +59,8 @@ export async function linkAgentMsgs(rule: AgentRule): Promise<EncodeObject[]> {
   });
 }
 
-/** The agent key's live link on the saver's account, if any (not revoked, not expired). */
-export async function fetchAgentLink() {
+/** The agent key's entry on the saver's account in any state: live, revoked or expired. */
+export async function fetchAgentKey() {
   const owner = await ownerAccount();
   const agent = agentKey().address.toLowerCase().slice(2);
   const keys = await fetchAuthenticators({
@@ -70,11 +72,44 @@ export async function fetchAgentLink() {
     throw err;
   });
   return keys.find(
-    (k) =>
-      k.pubkeyHex.toLowerCase().replace(/^0x/, "") === agent &&
-      !k.revoked &&
-      Number(k.expiryUnix) > Date.now() / 1000,
+    (k) => k.pubkeyHex.toLowerCase().replace(/^0x/, "") === agent,
   );
+}
+
+/** The agent key's live link on the saver's account, if any (not revoked, not expired). */
+export async function fetchAgentLink() {
+  const key = await fetchAgentKey();
+  return key && !key.revoked && Number(key.expiryUnix) > Date.now() / 1000
+    ? key
+    : undefined;
+}
+
+/** The spending rule the chain enforces on the agent: its own if it has one, else the account's. */
+export async function fetchAgentRule() {
+  const owner = await ownerAccount();
+  const agent = agentKey().address.toLowerCase().slice(2);
+  const rules = await fetchSpendingRules({
+    rest: REST,
+    address: owner.cosmos,
+  }).catch((err: unknown) => {
+    if (err instanceof Error && err.message.includes("not found"))
+      return { rules: [], authenticatorRules: [] };
+    throw err;
+  });
+  const own = rules.authenticatorRules.find(
+    (r) => r.pubkeyHex.toLowerCase().replace(/^0x/, "") === agent,
+  );
+  return own?.rule ?? rules.rules.find((r) => r.id === AGENT_LABEL);
+}
+
+/** Owner-signed MsgRevokeAuthenticator: the agent key stops working at once. */
+export async function revokeAgentMsg(): Promise<EncodeObject> {
+  const owner = await ownerAccount();
+  return revokeAuthenticatorMsg({
+    owner: owner.cosmos,
+    scheme: "secp256k1",
+    pubkey: hexToBytes(agentKey().address),
+  });
 }
 
 export interface AgentCall {
