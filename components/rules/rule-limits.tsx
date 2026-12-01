@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { FactRow } from "@/components/ui/fact-row";
 import { LocalTime } from "@/components/ui/local-time";
 import {
@@ -17,14 +18,14 @@ export function RuleLimits({
   rule: RuleStatus;
   agent: string;
 }) {
-  const call = rule.allowedCall;
+  const calls = rule.allowedCalls;
   return (
     <SettingSection label="Enforced on chain">
       <SettingCard>
         <FactRow
-          label="Per save"
+          label="Per transaction"
           value={`${rule.perSaveCapQor ?? "—"} QOR`}
-          note="Anything larger is refused"
+          note="Each save or payment; anything larger is refused"
         />
         <SettingRule />
         <FactRow
@@ -33,13 +34,24 @@ export function RuleLimits({
           note="Resets at 00:00 UTC"
         />
         <SettingRule />
-        <FactRow
-          label="Allowed call"
-          value={call ? `${call.fn} on ${shorten(call.contract, 6, 4)}` : "Any"}
-          href={call ? explorerAddress(call.contract) : undefined}
-          note="Your savings vault, nothing else"
-        />
-        <SettingRule />
+        {calls.length ? (
+          calls.map((call, index) => (
+            <Fragment key={`${call.contract}/${call.fn}`}>
+              <FactRow
+                label={index === 0 ? "Allowed calls" : ""}
+                value={`${call.fn} on ${shorten(call.contract, 6, 4)}`}
+                href={explorerAddress(call.contract)}
+                note={call.purpose}
+              />
+              <SettingRule />
+            </Fragment>
+          ))
+        ) : (
+          <>
+            <FactRow label="Allowed calls" value="Any" />
+            <SettingRule />
+          </>
+        )}
         <FactRow
           label="Asset"
           value={rule.assets.length ? `${rule.assets.join(", ")} only` : "—"}
@@ -63,8 +75,8 @@ export function RuleLimits({
       </SettingCard>
       <p className="px-1 text-2xs leading-3.5 text-jumpa-neutral-450">
         Today&apos;s total is counted from Autopilot&apos;s own log of allowed
-        saves for the current UTC day, the window the chain&apos;s daily cap
-        uses. The chain does not publish its running total.
+        saves and payments for the current UTC day, the window the chain&apos;s
+        daily cap uses. The chain does not publish its running total.
       </p>
     </SettingSection>
   );

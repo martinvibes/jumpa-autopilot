@@ -2,16 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useState } from "react";
-import {
-  Field,
-  INPUT,
-  sanitiseQor,
-  Unit,
-} from "@/components/plans/new-plan-sheet";
 import { OptionRow } from "@/components/transfer/option-row";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FactRow } from "@/components/ui/fact-row";
+import { Field, INPUT, sanitiseQor, Unit } from "@/components/ui/form-field";
 import { ArrowBackIcon } from "@/components/ui/icons/arrow-back";
 import { CheckIcon } from "@/components/ui/icons/check";
 import { SettingRule } from "@/components/ui/setting-section";

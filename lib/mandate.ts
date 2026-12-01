@@ -9,6 +9,7 @@ export interface MandateFields extends RuleProposal {
   account: string;
   agent: string;
   vault: string;
+  autopay?: string;
   expiryUnix: number;
 }
 
@@ -22,7 +23,12 @@ export function mandateText(m: MandateFields): string {
     `account: ${m.account}`,
     `agent: ${m.agent}`,
     `vault: ${m.vault}`,
-    "allowed call: deposit()",
+    ...(m.autopay
+      ? [
+          `autopay: ${m.autopay}`,
+          "allowed calls: deposit() on vault, pay(uint256) on autopay",
+        ]
+      : ["allowed call: deposit()"]),
     `each save: ${m.saveQor} QOR`,
     `max per save: ${m.perSaveCapQor} QOR`,
     `max per day: ${m.dailyCapQor} QOR`,

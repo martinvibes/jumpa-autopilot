@@ -1,9 +1,11 @@
+import type { Hex } from "viem";
 import { stopAllAutomations } from "@/lib/automations";
 import type {
   ActionResult,
   LinkedRule,
   RuleProposal,
   SavingsSnapshot,
+  Trigger,
 } from "@/lib/chat";
 import {
   mandateHash,
@@ -18,6 +20,7 @@ import {
   linkAgentMsgs,
   revokeAgentMsg,
 } from "@/lib/qorechain/agent";
+import { payCalldata, payRevertName } from "@/lib/qorechain/autopay";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
 import {
   balanceUqor,
@@ -57,6 +60,7 @@ export function normaliseProposal(p: RuleProposal): RuleProposal {
 export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
   const proposal = normaliseProposal(input);
   const vault = await vaultAddress();
+  const { autopay } = await readState();
   const owner = await ownerAccount();
   const agent = agentKey().address;
   const existing = await fetchAgentLink();
@@ -69,6 +73,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
     account: owner.cosmos,
     agent,
     vault,
+    autopay,
     expiryUnix,
   });
   const signature = await signMandate(text);
@@ -77,6 +82,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
 
   const msgs = await linkAgentMsgs({
     vault,
+    autopay,
     perTxLimit: parseQor(proposal.perSaveCapQor),
     dailyLimit: parseQor(proposal.dailyCapQor),
     expiryUnix,
@@ -92,6 +98,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
   const rule: LinkedRule = {
     ...proposal,
     vault,
+    autopay,
     agent,
     expiresAt: new Date(expiryUnix * 1000).toISOString(),
     linkTx: res.transactionHash,
@@ -147,7 +154,7 @@ async function executeWithRetry(
 
 export async function saveNow(
   amountQor: string,
-  trigger: "chat" | "schedule" | "automation" = "chat",
+  trigger: Trigger = "chat",
   /** The plan, or the smart trigger, the save runs for. */
   source?: { id: string; name: string },
 ): Promise<ActionResult> {
@@ -168,6 +175,49 @@ export async function saveNow(
     ...(source
       ? { [trigger === "automation" ? "automation" : "plan"]: source }
       : {}),
+  };
+  await logActivity(result, trigger);
+  return result;
+}
+
+/** The agent pays an approved payee through AutoPay; the contract and the chain both check it. */
+export async function payNow(
+  payee: NonNullable<ActionResult["payee"]>,
+  amountQor: string,
+  trigger: Trigger = "chat",
+  plan?: ActionResult["plan"],
+): Promise<ActionResult> {
+  await requireMandate();
+  const { autopay } = await readState();
+  if (!autopay)
+    throw new Error("No AutoPay contract yet. Run npm run chain:setup first.");
+  const amount = parseQor(amountQor);
+  const valueWei = amount * WEI_PER_UQOR;
+  const outcome = await executeWithRetry({
+    to: autopay,
+    data: payCalldata(payee.id),
+    valueWei,
+  });
+  // A contract refusal arrives as a bare revert; name the AutoPay error that caused it.
+  if (!outcome.ok && /reverted/i.test(outcome.reason ?? "")) {
+    const owner = await ownerAccount();
+    const error = await payRevertName(
+      autopay,
+      owner.evm as Hex,
+      payee.id,
+      valueWei,
+    );
+    if (error) outcome.reason = `AutoPay ${error}: ${outcome.reason}`;
+  }
+  const result: ActionResult = {
+    action: "pay",
+    amountQor: formatQor(amount),
+    ok: outcome.ok,
+    txHash: outcome.txHash,
+    reason: outcome.reason,
+    counterparty: payee.name,
+    payee,
+    ...(plan ? { plan } : {}),
   };
   await logActivity(result, trigger);
   return result;

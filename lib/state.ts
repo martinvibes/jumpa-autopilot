@@ -16,12 +16,20 @@ export interface ActivityEntry extends ActionResult {
 /** Something the saver's own wallet signed: linking the agent, changing its rule, revoking it. */
 export interface OwnerEvent {
   at: string;
-  kind: "linked" | "rule-updated" | "revoked";
+  kind:
+    | "linked"
+    | "rule-updated"
+    | "revoked"
+    | "payee-added"
+    | "payee-updated"
+    | "payee-removed";
   txHash: string;
 }
 
 export interface AppState {
   vault?: `0x${string}`;
+  /** The saver's AutoPay contract: approved payees the agent may pay. */
+  autopay?: `0x${string}`;
   /** The saver's signed instruction the agent verified and acts under. */
   mandate?: { text: string; signature: MessageSignature; rule: LinkedRule };
   setupTxs: Record<string, string>;

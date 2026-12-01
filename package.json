@@ -12,7 +12,7 @@
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",
-    "chain:compile": "tsx scripts/compile-vault.ts",
+    "chain:compile": "tsx scripts/compile-contracts.ts",
     "chain:keys": "tsx scripts/keys.ts",
     "chain:setup": "tsx --env-file=.env.local scripts/setup.ts",
     "chain:demo": "tsx --env-file=.env.local scripts/demo.ts"

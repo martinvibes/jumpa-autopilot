@@ -15,7 +15,7 @@ const time = (iso: string) =>
     minute: "2-digit",
   });
 
-/** A savings plan. It runs on its own only after the saver signs it. */
+/** A savings or payment plan. It runs on its own only after the saver signs it. */
 export function PlanCard({
   proposal,
   started,
@@ -48,7 +48,14 @@ export function PlanCard({
           <CardStatusPill status={status} />
         </CardTitle>
         <CardRule />
-        <CardRow label="Save">{proposal.amountQor} QOR</CardRow>
+        {proposal.kind === "pay" && proposal.payee ? (
+          <>
+            <CardRow label="Pay">{proposal.payee.name}</CardRow>
+            <CardRow label="Each payment">{proposal.amountQor} QOR</CardRow>
+          </>
+        ) : (
+          <CardRow label="Save">{proposal.amountQor} QOR</CardRow>
+        )}
         <CardRow label="How often">{proposal.every}</CardRow>
         <CardRow label="Goal">
           {proposal.goalQor ? `${proposal.goalQor} QOR` : "No end date"}

@@ -3,6 +3,7 @@ import { ArrowDownRightAltIcon } from "@/components/ui/icons/arrow-down-right-al
 import { ArrowsExchangeIcon } from "@/components/ui/icons/arrows-exchange";
 import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { CreditCardNavIcon } from "@/components/ui/icons/credit-card-nav";
+import { MoneyBillIcon } from "@/components/ui/icons/money-bill";
 import { NairaSignIcon } from "@/components/ui/icons/naira-sign";
 import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
 import { SlidersIcon } from "@/components/ui/icons/sliders";
@@ -53,6 +54,12 @@ const ACTIONS = {
     iconSize: "size-5.5",
     to: { href: "/send" },
     flip: true,
+  },
+  bills: {
+    label: "Pay bills",
+    Icon: MoneyBillIcon,
+    iconSize: "size-5.5",
+    to: { href: "/bills" },
   },
   swap: {
     label: "Swap",

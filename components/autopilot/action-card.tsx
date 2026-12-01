@@ -16,6 +16,7 @@ const TITLE: Record<ActionResult["action"], string> = {
   "cash-out": "Cash out to wallet",
   send: "Send",
   receive: "Receive",
+  pay: "Pay a payee",
 };
 
 /** One agent attempt and the chain's verdict on it. */
@@ -32,6 +33,9 @@ export function ActionCard({ result }: { result: ActionResult }) {
         />
       </CardTitle>
       <CardRule />
+      {result.action === "pay" && result.counterparty ? (
+        <CardRow label="To">{result.counterparty}</CardRow>
+      ) : null}
       {result.amountQor ? (
         <CardRow label="Amount">{result.amountQor} QOR</CardRow>
       ) : null}

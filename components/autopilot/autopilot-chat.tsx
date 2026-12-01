@@ -26,6 +26,8 @@ import type {
   ChatItem,
   ChatTurn,
   LinkedRule,
+  PayeeProposal,
+  PayeeView,
   PlanProposal,
   PlanView,
   RuleProposal,
@@ -48,6 +50,8 @@ import { ActionCard } from "./action-card";
 import { ActivityCard } from "./activity-card";
 import { AutopilotHeader } from "./autopilot-header";
 import { DeepLinkPrompt } from "./deep-link-prompt";
+import { PayeeCard } from "./payee-card";
+import { PayeesCard } from "./payees-card";
 import { PlanCard } from "./plan-card";
 import { PlansCard } from "./plans-card";
 import { RevokedCard } from "./revoked-card";
@@ -69,6 +73,11 @@ const SUGGESTIONS: Suggestion[] = [
     Icon: CalendarDaysIcon,
     prompt:
       "Start a savings plan called Holiday: save 0.5 QOR every day until I have 5 QOR",
+  },
+  {
+    label: "Pay my electricity bill",
+    Icon: ReceiptAltIcon,
+    prompt: "Pay 1 QOR to my electricity bill",
   },
   { label: "Show my plans", Icon: ReceiptAltIcon },
   {
@@ -262,7 +271,9 @@ export function AutopilotChat() {
         {
           kind: "text",
           reveal: true,
-          text: `**Signed and enforced on chain.** From now on I can only:\n- save up to **${rule.perSaveCapQor} QOR** at a time\n- move at most **${rule.dailyCapQor} QOR** a day\n- call **deposit()** on your vault, nothing else`,
+          text: rule.autopay
+            ? `**Signed and enforced on chain.** From now on I can only:\n- move up to **${rule.perSaveCapQor} QOR** at a time\n- move at most **${rule.dailyCapQor} QOR** a day\n- call **deposit()** on your vault and **pay()** to payees you approved, nothing else`
+            : `**Signed and enforced on chain.** From now on I can only:\n- save up to **${rule.perSaveCapQor} QOR** at a time\n- move at most **${rule.dailyCapQor} QOR** a day\n- call **deposit()** on your vault, nothing else`,
         },
       ]);
     } catch (err) {
@@ -299,16 +310,67 @@ export function AutopilotChat() {
         amountQor: proposal.amountQor,
         everySeconds: proposal.everySeconds,
         goalQor: proposal.goalQor,
+        kind: proposal.kind,
+        payeeId: proposal.payee?.id,
       });
       markStarted(entryId, plan);
+      const pays = plan.kind === "pay" && plan.payee;
       const until = plan.goalQor
-        ? `, until you have **${plan.goalQor} QOR**`
+        ? pays
+          ? `, until **${plan.goalQor} QOR** is paid`
+          : `, until you have **${plan.goalQor} QOR**`
         : "";
+      const what = pays
+        ? `pay **${plan.amountQor} QOR** to **${plan.payee?.name}**`
+        : `save **${plan.amountQor} QOR**`;
       addAgent([
         {
           kind: "text",
           reveal: true,
-          text: `**${plan.name} is signed and running.** I'll save **${plan.amountQor} QOR** ${plan.every}${until}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **pause ${plan.name}** or **stop ${plan.name}** any time`,
+          text: `**${plan.name} is signed and running.** I'll ${what} ${plan.every}${until}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **pause ${plan.name}** or **stop ${plan.name}** any time`,
+        },
+      ]);
+    } catch (err) {
+      addAgent([
+        {
+          kind: "text",
+          text: err instanceof Error ? err.message : "Signing failed",
+        },
+      ]);
+    } finally {
+      setSigning(null);
+    }
+  };
+
+  const markAdded = (entryId: string, added: PayeeView) =>
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id !== entryId
+          ? entry
+          : {
+              ...entry,
+              items: entry.items.map((item) =>
+                item.kind === "payee" ? { ...item, added } : item,
+              ),
+            },
+      ),
+    );
+
+  const addPayee = async (entryId: string, proposal: PayeeProposal) => {
+    setSigning(entryId);
+    try {
+      const { payee } = await post<{ payee: PayeeView }>("/api/payees", {
+        name: proposal.name,
+        category: proposal.category,
+        wallet: proposal.wallet,
+        maxQor: proposal.maxQor,
+      });
+      markAdded(entryId, payee);
+      addAgent([
+        {
+          kind: "text",
+          reveal: true,
+          text: `**${payee.name} is approved on chain.** I can pay up to **${payee.maxQor} QOR** to them at a time, still inside your daily cap.\n- AutoPay refuses any payee you haven't approved\n- say **pay ${payee.name} ${payee.maxQor} QOR**, or set up a monthly payment`,
         },
       ]);
     } catch (err) {
@@ -446,6 +508,9 @@ export function AutopilotChat() {
                       <RuleCard
                         proposal={item.proposal}
                         linked={item.linked}
+                        payments={
+                          item.payments ?? Boolean(item.linked?.autopay)
+                        }
                         busy={signing === entryId}
                         closed={dismissed.has(entryId)}
                         onSign={() => sign(entryId, item.proposal)}
@@ -491,6 +556,19 @@ export function AutopilotChat() {
                     );
                   case "automations":
                     return <TriggersCard automations={item.automations} />;
+                  case "payee":
+                    return (
+                      <PayeeCard
+                        proposal={item.proposal}
+                        added={item.added}
+                        busy={signing === entryId}
+                        closed={dismissed.has(entryId)}
+                        onSign={() => addPayee(entryId, item.proposal)}
+                        onCancel={() => cancel(entryId)}
+                      />
+                    );
+                  case "payees":
+                    return <PayeesCard payees={item.payees} />;
                 }
               }}
             />
@@ -504,7 +582,7 @@ export function AutopilotChat() {
         </>
       ) : (
         <ChatIntro
-          title="Tell me what to save. The chain keeps me to your limits."
+          title="Tell me what to save or pay. The chain keeps me to your limits."
           hint="Type, send a voice note, or attach a payslip and I'll suggest a rule."
         />
       )}

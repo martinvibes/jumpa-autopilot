@@ -6,7 +6,6 @@ import { ActivityRows } from "@/components/activity/activity-rows";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FactRow } from "@/components/ui/fact-row";
-import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { CheckIcon } from "@/components/ui/icons/check";
 import { LocalTime } from "@/components/ui/local-time";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -15,7 +14,7 @@ import { SheetPortal } from "@/components/ui/sheet-portal";
 import type { FeedItem } from "@/lib/activity-feed";
 import type { PlanView } from "@/lib/chat";
 import { shorten } from "@/lib/format";
-import { cadence, PLAN_STATUS, percent } from "./plan-meta";
+import { cadence, PLAN_STATUS, percent, planKind } from "./plan-meta";
 
 type Change = "pause" | "resume" | "stop" | "remove";
 
@@ -26,7 +25,7 @@ const BUSY_LABEL: Record<Change, string> = {
   remove: "Removing…",
 };
 
-/** One plan up close: progress, its own runs, and pause, resume or end. */
+/** One plan up close: progress, its payee if it pays one, its own runs, and pause, resume or end. */
 export function PlanDetailSheet({
   plan,
   runs,
@@ -34,7 +33,7 @@ export function PlanDetailSheet({
   onChanged,
 }: {
   plan: PlanView;
-  /** This plan's latest saves, newest first; each opens its receipt. */
+  /** This plan's latest runs, newest first; each opens its receipt. */
   runs: FeedItem[];
   onClose: () => void;
   /** After a change lands; `null` once the plan is removed. */
@@ -68,7 +67,8 @@ export function PlanDetailSheet({
     }
   };
 
-  const Icon = plan.status === "completed" ? CheckIcon : CalendarDaysIcon;
+  const words = planKind(plan);
+  const Icon = plan.status === "completed" ? CheckIcon : words.Icon;
 
   return (
     <SheetPortal onClose={close}>
@@ -98,7 +98,7 @@ export function PlanDetailSheet({
 
         <div className="flex flex-col gap-2.5 rounded-surface bg-jumpa-primary-950 px-5 py-4.5">
           <span className="text-xs leading-4 text-jumpa-primary-100">
-            Saved by this plan
+            {words.total}
           </span>
           <span className="flex items-baseline gap-1.5 whitespace-nowrap">
             <span className="text-figure leading-8 font-semibold text-jumpa-white">
@@ -129,7 +129,7 @@ export function PlanDetailSheet({
 
         <div className="flex flex-col gap-4 rounded-surface border border-jumpa-neutral-60 bg-jumpa-neutral-50 px-5 py-5">
           <FactRow
-            label="Next save"
+            label={words.next}
             value={
               plan.status === "running" ? (
                 <LocalTime at={plan.nextAt} />
@@ -139,6 +139,16 @@ export function PlanDetailSheet({
             }
           />
           <SettingRule />
+          {plan.payee ? (
+            <>
+              <FactRow
+                label="Pays"
+                value={plan.payee.name}
+                note={`${shorten(plan.payee.wallet, 8, 6)} · AutoPay payee #${plan.payee.id}`}
+              />
+              <SettingRule />
+            </>
+          ) : null}
           <FactRow
             label="Runs"
             value={plan.runs}
@@ -178,7 +188,7 @@ export function PlanDetailSheet({
             <ActivityRows items={runs} />
           ) : (
             <ActivityEmpty>
-              Each save this plan makes lands here with the chain&apos;s
+              Each {words.run} this plan makes lands here with the chain&apos;s
               verdict.
             </ActivityEmpty>
           )}
@@ -226,8 +236,7 @@ export function PlanDetailSheet({
                 : "Remove from list"}
           </Button>
           <p className="text-center text-2xs leading-3.5 text-jumpa-neutral-450">
-            Pausing or ending takes no signature. Saves already made stay in
-            your vault.
+            Pausing or ending takes no signature. {words.kept}
           </p>
         </div>
       </div>

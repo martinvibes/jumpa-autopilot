@@ -12,7 +12,13 @@ export type FeedKind = MoveKind | OwnerEvent["kind"] | "setup";
 /** Row colour: money in, money out, refused by the chain, a failed tx of yours, or a signed change. */
 export type FeedTone = "in" | "out" | "refused" | "failed" | "owner";
 
-export type FeedFilter = "saves" | "refused" | "sent" | "received" | "rules";
+export type FeedFilter =
+  | "saves"
+  | "payments"
+  | "refused"
+  | "sent"
+  | "received"
+  | "rules";
 
 /** One line of the receipt. */
 export type FeedDetail = DetailLine;
@@ -56,12 +62,17 @@ export async function feedParties(): Promise<FeedParties> {
 /** The chain's refusal in a few words, for the row; the receipt carries the rest. */
 export function refusalSummary(reason?: string): string {
   if (!reason) return "Refused by the chain";
-  if (/per-tx limit/i.test(reason)) return "Over the per-save cap";
+  const autopay = reason.match(/^AutoPay (\w+)/)?.[1];
+  if (autopay === "UnknownPayee") return "Payee not approved";
+  if (autopay === "OverPayeeLimit") return "Over the payee's limit";
+  if (autopay === "PayeeInactive") return "Payee removed";
+  if (/per-tx limit/i.test(reason)) return "Over the per-tx cap";
   if (/daily limit/i.test(reason)) return "Over the daily cap";
   if (/allowed_evm_calls/i.test(reason)) return "Call outside your rule";
   if (/revoked/i.test(reason)) return "Agent key revoked";
   if (/expired/i.test(reason)) return "Agent key expired";
   if (/insufficient/i.test(reason)) return "Not enough QOR in the wallet";
+  if (/execution reverted/i.test(reason)) return "A contract refused it";
   return reason.length > 48 ? `${reason.slice(0, 48)}…` : reason;
 }
 
@@ -118,6 +129,13 @@ const MOVE: Record<
     outcome: "Received in your wallet",
     filters: ["received"],
   },
+  pay: {
+    title: "Bill payment",
+    agent: true,
+    sign: "−",
+    outcome: "Paid from your wallet",
+    filters: ["payments"],
+  },
 };
 
 const STARTED_BY = {
@@ -168,6 +186,15 @@ function other(address?: string): FeedDetail {
     : { label: "", value: "Another wallet" };
 }
 
+/** An approved payee: its name, with the address behind it. */
+function payee(entry: ActivityEntry): FeedDetail {
+  const wallet = entry.payee?.wallet;
+  const name = entry.payee?.name ?? entry.counterparty ?? "A payee";
+  return wallet && !/^0x0{40}$/i.test(wallet)
+    ? { label: "", value: name, copy: wallet, link: explorerAddress(wallet) }
+    : { label: "", value: name };
+}
+
 /** Where the money left and where it landed. */
 function route(entry: ActivityEntry, parties: FeedParties): FeedDetail[] {
   const ends: Record<MoveKind, [FeedDetail, FeedDetail]> = {
@@ -177,6 +204,7 @@ function route(entry: ActivityEntry, parties: FeedParties): FeedDetail[] {
     "cash-out": [vault(parties), wallet(parties)],
     send: [wallet(parties), other(entry.counterparty)],
     receive: [other(entry.counterparty), wallet(parties)],
+    pay: [wallet(parties), payee(entry)],
   };
   const [from, to] = ends[entry.action];
   return [
@@ -203,6 +231,11 @@ function subtitle(entry: ActivityEntry, refused: boolean): string {
       return party ? `To ${party}` : "To another wallet";
     case "receive":
       return party ? `From ${party}` : "From another wallet";
+    case "pay": {
+      const to = `To ${entry.counterparty ?? "a payee"}`;
+      if (entry.trigger !== "schedule") return to;
+      return entry.plan ? `${to} · ${entry.plan.name}` : `${to} · On schedule`;
+    }
   }
 }
 
@@ -219,7 +252,12 @@ function fromEntry(entry: ActivityEntry, parties: FeedParties): FeedItem {
         ? "in"
         : "out";
   const trigger = entry.trigger ?? (move.agent ? "chat" : "you");
-  const verb = entry.action === "withdraw" ? "withdrawal" : entry.action;
+  const verb =
+    entry.action === "withdraw"
+      ? "withdrawal"
+      : entry.action === "pay"
+        ? `payment to ${entry.counterparty ?? "a payee"}`
+        : entry.action;
 
   return {
     // No index: new entries shift it, and notifications keep read state by id.
@@ -247,7 +285,7 @@ function fromEntry(entry: ActivityEntry, parties: FeedParties): FeedItem {
       ? undefined
       : {
           plain: entry.reason
-            ? plainReason(entry.reason)
+            ? plainReason(entry.reason, entry.action)
             : "The chain did not say why",
           raw: entry.reason,
         },
@@ -263,6 +301,9 @@ function fromEntry(entry: ActivityEntry, parties: FeedParties): FeedItem {
             },
           ]),
       ...(entry.plan ? [{ label: "Plan", value: entry.plan.name }] : []),
+      ...(entry.action === "pay" && entry.payee && entry.payee.id > 0
+        ? [{ label: "AutoPay payee", value: `#${entry.payee.id}` }]
+        : []),
       ...(qor ? [{ label: "Amount", value: qor }] : []),
       ...route(entry, parties),
       ...hashDetail(entry.txHash),
@@ -284,6 +325,18 @@ const EVENT: Record<OwnerEvent["kind"], { title: string; outcome: string }> = {
   revoked: {
     title: "Agent revoked",
     outcome: "The agent key can no longer act",
+  },
+  "payee-added": {
+    title: "Payee approved",
+    outcome: "The agent may now pay this payee",
+  },
+  "payee-updated": {
+    title: "Payee limit changed",
+    outcome: "AutoPay holds the new limit",
+  },
+  "payee-removed": {
+    title: "Payee removed",
+    outcome: "The agent can no longer pay this payee",
   },
 };
 

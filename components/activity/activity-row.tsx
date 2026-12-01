@@ -5,8 +5,10 @@ import { LockIcon } from "@/components/ui/icons/lock";
 import { MoneyInsertIcon } from "@/components/ui/icons/money-insert";
 import { MoneyWithdrawalIcon } from "@/components/ui/icons/money-withdrawal";
 import { PiggyBankIcon } from "@/components/ui/icons/piggy-bank";
+import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
 import { ShieldCheckIcon } from "@/components/ui/icons/shield-check";
 import { SlidersIcon } from "@/components/ui/icons/sliders";
+import { UsersIcon } from "@/components/ui/icons/users";
 import { LocalTime } from "@/components/ui/local-time";
 import type { FeedItem, FeedKind, FeedTone } from "@/lib/activity-feed";
 import { cn } from "@/lib/cn";
@@ -25,6 +27,10 @@ const GLYPH: Record<
   linked: { Icon: LinkIcon },
   "rule-updated": { Icon: SlidersIcon },
   revoked: { Icon: LockIcon },
+  pay: { Icon: ReceiptAltIcon },
+  "payee-added": { Icon: UsersIcon },
+  "payee-updated": { Icon: SlidersIcon },
+  "payee-removed": { Icon: UsersIcon },
   setup: { Icon: ShieldCheckIcon },
 };
 

@@ -2,14 +2,14 @@ import { ActionGrid } from "./action-grid";
 import type { AppActionId } from "./actions";
 import { HomeSection } from "./home-section";
 
-/** Live shortcuts on the first row; what Jumpa brings next on the second. */
+/** Live shortcuts first; what Jumpa brings next fills the rest of the second row. */
 const HOME_ACTIONS: AppActionId[] = [
   "saveNow",
   "schedule",
   "rules",
   "activity",
   "send",
-  "swap",
+  "bills",
   "naira",
   "cards",
 ];
