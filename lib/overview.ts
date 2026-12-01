@@ -216,6 +216,7 @@ export interface ProfileOverview {
   vault?: string;
   chainId: string;
   evmChainId: number;
+  rule: RuleStatus;
 }
 
 export async function profileOverview(): Promise<ProfileOverview> {
@@ -224,12 +225,13 @@ export async function profileOverview(): Promise<ProfileOverview> {
     relayerAccount(),
     readState(),
   ]);
-  const [saverPqc, relayerPqc] = await Promise.all([
+  const [saverPqc, relayerPqc, rule] = await Promise.all([
     guard("saver pqc", fetchPqcStatus({ rest: REST, address: owner.cosmos })),
     guard(
       "relayer pqc",
       fetchPqcStatus({ rest: REST, address: relayer.account.address }),
     ),
+    ruleStatus(state.activity),
   ]);
   return {
     saver: {
@@ -245,5 +247,6 @@ export async function profileOverview(): Promise<ProfileOverview> {
     vault: state.vault,
     chainId: CHAIN_ID,
     evmChainId: qoreTestnetEvm.id,
+    rule,
   };
 }
