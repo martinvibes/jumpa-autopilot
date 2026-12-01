@@ -14,21 +14,26 @@ export function RuleCard({
   proposal,
   linked,
   busy,
+  closed,
   onSign,
   onCancel,
 }: {
   proposal: RuleProposal;
   linked?: LinkedRule;
   busy?: boolean;
+  /** The saver turned this draft down. */
+  closed?: boolean;
   onSign: () => void;
   onCancel: () => void;
 }) {
   const status = linked
     ? { label: "Enforced on chain", tone: "done" as const }
-    : {
-        label: busy ? "Signing…" : "Needs your signature",
-        tone: "pending" as const,
-      };
+    : closed
+      ? { label: "Not signed", tone: "failed" as const }
+      : {
+          label: busy ? "Signing…" : "Needs your signature",
+          tone: "pending" as const,
+        };
 
   return (
     <div className="flex w-full flex-col gap-2">
@@ -56,7 +61,7 @@ export function RuleCard({
           </>
         ) : null}
       </ChatCard>
-      {linked || busy ? null : (
+      {linked || busy || closed ? null : (
         <ActionRow
           onConfirm={onSign}
           onCancel={onCancel}
