@@ -7,6 +7,7 @@ import { QuickActions } from "@/components/home/quick-actions";
 import { RecentActivity } from "@/components/home/recent-activity";
 import { WalletHeader } from "@/components/home/wallet-header";
 import { AutopilotStatus } from "@/components/rules/autopilot-status";
+import { ScheduleStatus } from "@/components/rules/schedule-status";
 import { RiseIn } from "@/components/ui/rise-in";
 import { shorten } from "@/lib/format";
 import { homeOverview } from "@/lib/overview";
@@ -42,7 +43,9 @@ async function HomeBody() {
       <RiseIn index={0} className="mt-5.5">
         <AutopilotStatus rule={rule} />
       </RiseIn>
-      {/* Schedule status row goes here once scheduled saves are merged. */}
+      <RiseIn index={0} className="mt-2.5">
+        <ScheduleStatus />
+      </RiseIn>
       <RiseIn index={1} className="mt-1.25">
         <PromoBanner />
       </RiseIn>
