@@ -1,0 +1,39 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { MessageSignature } from "@qorechain/qoresign";
+import type { ActionResult, LinkedRule } from "@/lib/chat";
+
+// Local record of what setup deployed and what the agent did; .data/ is gitignored.
+const DIR = join(process.cwd(), ".data");
+const FILE = join(DIR, "state.json");
+
+export interface ActivityEntry extends ActionResult {
+  at: string;
+}
+
+export interface AppState {
+  vault?: `0x${string}`;
+  /** The saver's signed instruction the agent verified and acts under. */
+  mandate?: { text: string; signature: MessageSignature; rule: LinkedRule };
+  setupTxs: Record<string, string>;
+  activity: ActivityEntry[];
+}
+
+export async function readState(): Promise<AppState> {
+  try {
+    return JSON.parse(await readFile(FILE, "utf8")) as AppState;
+  } catch {
+    return { setupTxs: {}, activity: [] };
+  }
+}
+
+export async function writeState(state: AppState): Promise<void> {
+  await mkdir(DIR, { recursive: true });
+  await writeFile(FILE, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+export async function logActivity(result: ActionResult): Promise<void> {
+  const state = await readState();
+  state.activity.unshift({ at: new Date().toISOString(), ...result });
+  await writeState(state);
+}
