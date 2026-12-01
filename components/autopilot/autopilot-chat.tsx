@@ -187,14 +187,12 @@ export function AutopilotChat() {
         proposal,
       });
       markLinked(entryId, rule);
-      const link = rule.explorer
-        ? `\n\n[View the link tx on explorer](${rule.explorer})`
-        : "";
+      // The rule card above carries the explorer link.
       addAgent([
         {
           kind: "text",
           reveal: true,
-          text: `**Signed and enforced on chain.** From now on I can only:\n- save up to **${rule.perSaveCapQor} QOR** at a time\n- move at most **${rule.dailyCapQor} QOR** a day\n- call **deposit()** on your vault, nothing else${link}`,
+          text: `**Signed and enforced on chain.** From now on I can only:\n- save up to **${rule.perSaveCapQor} QOR** at a time\n- move at most **${rule.dailyCapQor} QOR** a day\n- call **deposit()** on your vault, nothing else`,
         },
       ]);
     } catch (err) {
