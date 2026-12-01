@@ -1,0 +1,153 @@
+import {
+  buildMetaMaskExecuteEvm,
+  decodeAuthenticatorExecutions,
+  type Eip1193Provider,
+  type EncodeObject,
+  fetchAuthenticators,
+  fetchAuthNonce,
+  linkAuthenticatorMsgs,
+  QoreTxError,
+  resolveEvmAuthDigestVersion,
+  signAuthenticatorLinkEip191,
+} from "@qorechain/sdk";
+import { type Hex, hexToBytes, toFunctionSelector } from "viem";
+import { agentKey, agentPrivateKey, ownerAccount } from "./keys";
+import { CHAIN_ID, DENOM, REST } from "./network";
+import { relayer } from "./relayer";
+
+export const DEPOSIT_SELECTOR = toFunctionSelector("deposit()");
+export const WITHDRAW_SELECTOR = toFunctionSelector("withdraw(uint256)");
+export const AGENT_LABEL = "jumpa-autopilot";
+
+/** What the saver agrees the agent may do. Limits are in uqor. */
+export interface AgentRule {
+  vault: Hex;
+  perTxLimit: bigint;
+  dailyLimit: bigint;
+  expiryUnix: number;
+}
+
+/**
+ * The owner-signed pair that links the agent key with its rule, in one tx:
+ * [MsgUpdateSpendingRules, MsgRegisterAuthenticator]. The agent may only call
+ * vault.deposit(), only move QOR, and only within the per-tx and daily caps.
+ */
+export async function linkAgentMsgs(rule: AgentRule): Promise<EncodeObject[]> {
+  const owner = await ownerAccount();
+  const proof = signAuthenticatorLinkEip191({
+    chainId: CHAIN_ID,
+    account: owner.cosmos,
+    privateKey: agentPrivateKey(),
+  });
+  return linkAuthenticatorMsgs({
+    owner: owner.cosmos,
+    chainId: CHAIN_ID,
+    ...proof,
+    permissions: ["evm"],
+    expiryUnix: rule.expiryUnix,
+    label: AGENT_LABEL,
+    spendingRule: {
+      id: AGENT_LABEL,
+      enabled: true,
+      perTxLimit: rule.perTxLimit,
+      dailyLimit: rule.dailyLimit,
+      allowedDenoms: [DENOM],
+      allowedEvmCalls: [`${rule.vault.toLowerCase()}/${DEPOSIT_SELECTOR}`],
+    },
+  });
+}
+
+/** The agent key's live link on the saver's account, if any (not revoked, not expired). */
+export async function fetchAgentLink() {
+  const owner = await ownerAccount();
+  const agent = agentKey().address.toLowerCase().slice(2);
+  const keys = await fetchAuthenticators({ rest: REST, address: owner.cosmos });
+  return keys.find(
+    (k) =>
+      k.pubkeyHex.toLowerCase().replace(/^0x/, "") === agent &&
+      !k.revoked &&
+      Number(k.expiryUnix) > Date.now() / 1000,
+  );
+}
+
+export interface AgentCall {
+  to: Hex;
+  data: Hex;
+  valueWei: bigint;
+  gasLimit?: number;
+}
+
+export interface AgentOutcome {
+  ok: boolean;
+  txHash?: string;
+  height?: number;
+  /** The chain's reason when it refused the call. */
+  reason?: string;
+  kind?: string;
+}
+
+// Agent signs with its own key; the SDK asks for an EIP-191 personal_sign of the auth digest.
+function agentProvider(): Eip1193Provider {
+  const agent = agentKey();
+  return {
+    async request({ method, params }) {
+      if (method !== "personal_sign")
+        throw new Error(`Unsupported method ${method}`);
+      return agent.signMessage({ message: { raw: params[0] as Hex } });
+    },
+  };
+}
+
+/** The agent signs an EVM call for the saver's account; the relayer submits it and pays the fee. */
+export async function agentExecute(call: AgentCall): Promise<AgentOutcome> {
+  const owner = await ownerAccount();
+  const agent = agentKey();
+  const { address: relayerAddress, tx } = await relayer();
+  const [{ nonce }, digestVersion] = await Promise.all([
+    fetchAuthNonce({
+      rest: REST,
+      address: owner.cosmos,
+      pubkey: agent.address,
+    }),
+    resolveEvmAuthDigestVersion({ rest: REST }),
+  ]);
+  const msg = await buildMetaMaskExecuteEvm({
+    provider: agentProvider(),
+    address: agent.address,
+    relayer: relayerAddress,
+    chainId: CHAIN_ID,
+    account: owner.cosmos,
+    to: call.to,
+    value: call.valueWei.toString(),
+    data: hexToBytes(call.data),
+    gasLimit: call.gasLimit ?? 150_000,
+    nonce,
+    digestVersion,
+  });
+  // A fixed fee so a refused call still lands in a block as on-chain evidence.
+  const gas = 900_000;
+  const fee = {
+    amount: [{ denom: DENOM, amount: String(gas * 0.15) }],
+    gas: String(gas),
+  };
+  try {
+    const res = await tx.signAndBroadcast([msg], fee);
+    const [result] = decodeAuthenticatorExecutions(res, [msg]);
+    return {
+      ok: result?.success ?? false,
+      txHash: res.transactionHash,
+      height: res.height,
+      reason: result?.success ? undefined : result?.reason || result?.vmError,
+    };
+  } catch (err) {
+    if (err instanceof QoreTxError) {
+      return {
+        ok: false,
+        txHash: err.txHash,
+        kind: err.kind,
+        reason: err.rawLog ?? err.message,
+      };
+    }
+    throw err;
+  }
+}
