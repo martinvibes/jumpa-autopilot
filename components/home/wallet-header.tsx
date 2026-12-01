@@ -1,14 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BellIcon } from "@/components/ui/icons/bell";
-import { SOON, SoonTag } from "@/components/ui/soon-tag";
-import { cn } from "@/lib/cn";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 const HEADER_CONTROL =
-  "relative flex size-10 items-center justify-center rounded-row bg-jumpa-neutral-50 text-jumpa-primary-600";
+  "relative flex size-10 items-center justify-center rounded-row bg-jumpa-neutral-50 text-jumpa-primary-600 tap active:scale-95";
 
-/** Greeting, the network the wallet is on, and notifications (not built yet). */
-export function WalletHeader({ name }: { name: string }) {
+/** Greeting, the network the wallet is on, and the notifications bell. */
+export function WalletHeader({
+  name,
+  unread,
+}: {
+  name: string;
+  /** Seeds the bell's dot. */
+  unread: boolean;
+}) {
   return (
     <header className="flex items-center justify-between">
       <Link
@@ -43,13 +48,7 @@ export function WalletHeader({ name }: { name: string }) {
           </span>
           Testnet
         </span>
-        <span className="relative">
-          <span aria-disabled="true" className={cn(HEADER_CONTROL, SOON)}>
-            <BellIcon className="size-6" />
-          </span>
-          <span className="sr-only">Notifications (coming soon)</span>
-          <SoonTag className="-top-1 -right-1" />
-        </span>
+        <NotificationBell initialUnread={unread} className={HEADER_CONTROL} />
       </div>
     </header>
   );

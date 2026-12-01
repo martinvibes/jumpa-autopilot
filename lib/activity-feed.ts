@@ -204,11 +204,7 @@ function subtitle(entry: ActivityEntry, refused: boolean): string {
   }
 }
 
-function fromEntry(
-  entry: ActivityEntry,
-  index: number,
-  parties: FeedParties,
-): FeedItem {
+function fromEntry(entry: ActivityEntry, parties: FeedParties): FeedItem {
   const move = MOVE[entry.action];
   const refused = !entry.ok && move.agent;
   const failed = !entry.ok && !move.agent;
@@ -224,7 +220,8 @@ function fromEntry(
   const verb = entry.action === "withdraw" ? "withdrawal" : entry.action;
 
   return {
-    id: `${entry.action}-${entry.at}-${entry.txHash ?? index}`,
+    // No index: new entries shift it, and notifications keep read state by id.
+    id: `${entry.action}-${entry.at}-${entry.txHash ?? "local"}`,
     kind: entry.action,
     tone,
     title: move.title,
@@ -344,7 +341,7 @@ export function buildFeed({
   parties: FeedParties;
 }): FeedItem[] {
   const dated = [
-    ...activity.map((entry, index) => fromEntry(entry, index, parties)),
+    ...activity.map((entry) => fromEntry(entry, parties)),
     ...events.map((event) => fromEvent(event, parties)),
   ].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
   return [
