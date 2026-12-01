@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { HomeSection } from "@/components/home/home-section";
 import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
@@ -32,7 +32,14 @@ export function PlansList({
   limit?: number;
 }) {
   const router = useRouter();
-  const [creating, setCreating] = useState(false);
+  const pathname = usePathname();
+  const linked = useSearchParams().get("plan") === "new";
+  const [creating, setCreating] = useState(linked);
+  // Closing a deep-linked sheet drops `?plan=new`, so a refresh doesn't reopen it.
+  const closeCreate = () => {
+    setCreating(false);
+    if (linked) router.replace(pathname, { scroll: false });
+  };
   const [openId, setOpenId] = useState<string | null>(null);
   const shown = limit ? plans.slice(0, limit) : plans;
   const open = plans.find((plan) => plan.id === openId);
@@ -108,7 +115,7 @@ export function PlansList({
       {creating ? (
         <NewPlanSheet
           capQor={capQor}
-          onClose={() => setCreating(false)}
+          onClose={closeCreate}
           onCreated={() => router.refresh()}
         />
       ) : null}

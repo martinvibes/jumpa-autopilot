@@ -8,7 +8,7 @@ import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { LockAltIcon } from "@/components/ui/icons/lock-alt";
 import { ShieldCheckIcon } from "@/components/ui/icons/shield-check";
 import { cn } from "@/lib/cn";
-import { chatWith } from "@/lib/routes";
+import { NEW_PLAN } from "@/lib/routes";
 
 /** How long each slide holds before the next one takes over. */
 const HOLD_MS = 4500;
@@ -52,9 +52,9 @@ const REVOKE: PromoSlide = {
 
 const SCHEDULE: PromoSlide = {
   id: "schedule",
-  href: chatWith("Save 0.5 QOR for me every day"),
+  href: NEW_PLAN,
   label:
-    "Save every day on autopilot. Set a schedule in chat; your caps still apply.",
+    "Save every day on autopilot. Start a savings plan; your caps still apply.",
   Art: ScheduleArt,
 };
 

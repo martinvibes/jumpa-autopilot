@@ -7,7 +7,7 @@ import { NairaSignIcon } from "@/components/ui/icons/naira-sign";
 import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
 import { SlidersIcon } from "@/components/ui/icons/sliders";
 import { WalletPlusIcon } from "@/components/ui/icons/wallet-plus";
-import { chatWith } from "@/lib/routes";
+import { chatWith, NEW_PLAN } from "@/lib/routes";
 
 export type AppAction = {
   label: string;
@@ -30,10 +30,10 @@ const ACTIONS = {
     to: { href: chatWith("Save 0.5 QOR now") },
   },
   schedule: {
-    label: "Schedule",
+    label: "New plan",
     Icon: CalendarDaysIcon,
     iconSize: "size-5.5",
-    to: { href: chatWith("Save 0.5 QOR for me every day") },
+    to: { href: NEW_PLAN },
   },
   rules: {
     label: "Rules",

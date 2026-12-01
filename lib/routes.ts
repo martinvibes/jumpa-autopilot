@@ -2,6 +2,9 @@
 export const chatWith = (prompt: string) =>
   `/home/chat?q=${encodeURIComponent(prompt)}`;
 
+/** Home with the New plan sheet already open. */
+export const NEW_PLAN = "/home?plan=new";
+
 /** Tab root headings, shared by each page and its loading state. */
 export const TAB_COPY = {
   rules: { title: "Rules", sub: "What the chain lets your agent do" },
