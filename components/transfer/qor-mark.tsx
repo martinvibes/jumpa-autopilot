@@ -1,16 +1,19 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
 
-/** Lettered disc for QOR. TODO: swap for QoreChain's official mark once we have the file. */
+/** QoreChain's official mark (qorechain.io/press), shown as the QOR coin. */
 export function QorMark({ size = "sm" }: { size?: "sm" | "md" }) {
+  const px = size === "sm" ? 20 : 32;
   return (
-    <span
-      aria-hidden="true"
+    <Image
+      src="/coins/qor.webp"
+      alt=""
+      width={px}
+      height={px}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-jumpa-alt-400 font-bold text-jumpa-primary-950",
-        size === "sm" ? "size-5 text-2xs" : "size-8 text-sm",
+        "shrink-0 rounded-full object-cover",
+        size === "sm" ? "size-5" : "size-8",
       )}
-    >
-      Q
-    </span>
+    />
   );
 }
