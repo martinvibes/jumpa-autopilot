@@ -72,6 +72,7 @@ export function refusalSummary(reason?: string): string {
   if (/revoked/i.test(reason)) return "Agent key revoked";
   if (/expired/i.test(reason)) return "Agent key expired";
   if (/insufficient/i.test(reason)) return "Not enough QOR in the wallet";
+  if (/execution reverted/i.test(reason)) return "A contract refused it";
   return reason.length > 48 ? `${reason.slice(0, 48)}…` : reason;
 }
 

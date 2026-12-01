@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     const raw = await payNow(
       { id: payee.id, name: payee.name, wallet: payee.wallet },
       String(amountQor),
+      "you",
     );
     const result = {
       ...raw,

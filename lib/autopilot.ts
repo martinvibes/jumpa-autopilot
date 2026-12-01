@@ -4,6 +4,7 @@ import type {
   LinkedRule,
   RuleProposal,
   SavingsSnapshot,
+  Trigger,
 } from "@/lib/chat";
 import {
   mandateHash,
@@ -151,7 +152,7 @@ async function executeWithRetry(
 
 export async function saveNow(
   amountQor: string,
-  trigger: "chat" | "schedule" = "chat",
+  trigger: Trigger = "chat",
   plan?: ActionResult["plan"],
 ): Promise<ActionResult> {
   await requireMandate();
@@ -178,7 +179,7 @@ export async function saveNow(
 export async function payNow(
   payee: NonNullable<ActionResult["payee"]>,
   amountQor: string,
-  trigger: "chat" | "schedule" = "chat",
+  trigger: Trigger = "chat",
   plan?: ActionResult["plan"],
 ): Promise<ActionResult> {
   await requireMandate();

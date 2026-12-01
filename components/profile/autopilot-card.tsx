@@ -9,7 +9,7 @@ function copyFor(rule: RuleStatus): { title: string; line: string } {
     case "on":
       return {
         title: "Autopilot is on",
-        line: `Up to ${rule.perSaveCapQor} QOR a save and ${rule.dailyCapQor} QOR a day, enforced on chain${rule.expiresAt ? ` · ${timeLeft(rule.expiresAt)} left` : ""}.`,
+        line: `Up to ${rule.perSaveCapQor} QOR a save or payment and ${rule.dailyCapQor} QOR a day, enforced on chain${rule.expiresAt ? ` · ${timeLeft(rule.expiresAt)} left` : ""}.`,
       };
     case "revoked":
       return {

@@ -83,11 +83,14 @@ export function AutopilotStatus({
             <strong className="font-semibold text-jumpa-black">
               {rule.perSaveCapQor} QOR
             </strong>{" "}
-            a save and{" "}
+            {paysPayees(rule) ? "a save or payment" : "a save"} and{" "}
             <strong className="font-semibold text-jumpa-black">
               {rule.dailyCapQor} QOR
             </strong>{" "}
-            a day, into your vault only.
+            a day,{" "}
+            {paysPayees(rule)
+              ? "into your vault or to payees you approved only."
+              : "into your vault only."}
           </p>
           <DailyMeter rule={rule} />
         </>
@@ -116,7 +119,11 @@ export function AutopilotStatus({
   );
 }
 
-/** Today's saves against the daily cap; the bar fills as the cap is used. */
+/** The rule also lets the agent call pay() on AutoPay. */
+const paysPayees = (rule: RuleStatus) =>
+  rule.allowedCalls.some((call) => call.fn === "pay()");
+
+/** Today's saves and payments against the daily cap; the bar fills as the cap is used. */
 export function DailyMeter({ rule }: { rule: RuleStatus }) {
   const percent = Math.round(rule.dailyUsed * 100);
   return (
@@ -137,7 +144,7 @@ export function DailyMeter({ rule }: { rule: RuleStatus }) {
       <div className="flex justify-between text-2xs leading-3 font-medium text-jumpa-neutral-450">
         <span>
           <span className="text-jumpa-black">{rule.spentTodayQor}</span> of{" "}
-          {rule.dailyCapQor} QOR saved today
+          {rule.dailyCapQor} QOR {paysPayees(rule) ? "used" : "saved"} today
         </span>
         {rule.expiresAt ? (
           <span>Ends in {timeLeft(rule.expiresAt)}</span>

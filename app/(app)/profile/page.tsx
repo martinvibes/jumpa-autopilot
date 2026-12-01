@@ -145,7 +145,7 @@ export default async function ProfilePage() {
               <ProfileSheetRow
                 icon={<SlidersIcon className={ICON} />}
                 label="Your rule"
-                value={`${rule.perSaveCapQor} QOR a save · ${rule.dailyCapQor} QOR a day`}
+                value={`${rule.perSaveCapQor} QOR a save or payment · ${rule.dailyCapQor} QOR a day`}
                 title="Your rule"
                 sub="What the chain lets the agent do"
               >
