@@ -1,14 +1,14 @@
 import type { CSSProperties, ReactNode } from "react";
 import { AgentAvatar } from "@/components/chat/agent-avatar";
+import { AttachmentList } from "@/components/chat/attachment-list";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import type { ChatEntry, ChatItem } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 
-/** Draws the non-text items; the host owns the cards and their handlers. */
-type RenderCard = (
-  item: Exclude<ChatItem, { kind: "text" }>,
-  entryId: string,
-) => ReactNode;
+/** A structured reply; the host owns the cards and their handlers. */
+export type CardItem = Exclude<ChatItem, { kind: "text" | "attachments" }>;
+
+type RenderCard = (item: CardItem, entryId: string) => ReactNode;
 
 /** The conversation so far. Groups sit 20px apart, items within a group 8px. */
 export function Transcript({
@@ -66,6 +66,13 @@ function Group({
           <MessageBubble key={`text-${index}`} from={from} reveal={item.reveal}>
             {item.text}
           </MessageBubble>
+        ) : item.kind === "attachments" ? (
+          <AttachmentList
+            key={`files-${index}`}
+            items={item.items}
+            align={from}
+            transcript={item.transcript}
+          />
         ) : (
           <div
             key={`${item.kind}-${index}`}
