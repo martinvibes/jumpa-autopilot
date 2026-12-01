@@ -10,7 +10,7 @@ import {
   verifyAutomation,
 } from "@/lib/automations";
 import { saveNow } from "@/lib/autopilot";
-import type { ActionResult } from "@/lib/chat";
+import { type ActionResult, plainReason } from "@/lib/chat";
 import { isTransient, nextUtcMidnight } from "@/lib/plan-runner";
 import { changePlan, readPlans } from "@/lib/plans";
 import { ownerAccount } from "@/lib/qorechain/keys";
@@ -105,7 +105,9 @@ async function save(
 const verdictNote = (result: ActionResult, ok: string) =>
   result.ok
     ? ok
-    : `The chain refused it: ${result.reason ?? "no reason given"}`;
+    : `Refused by the chain: ${
+        result.reason ? plainReason(result.reason) : "no reason given"
+      }`;
 
 /** Saves the signed share of every transfer that landed since the sweep started, once each. */
 async function runSweep(a: Automation, now: Date): Promise<ActionResult[]> {
