@@ -46,7 +46,9 @@ export function TriggerCard({
         <CardRow label="Watches">{template(proposal.kind).watches}</CardRow>
         <CardRow label="Does">{brief(proposal)}</CardRow>
         <CardRow label="Checked by">
-          {proposal.kind === "safety" ? "no chain call" : "your on-chain rule"}
+          {proposal.kind === "safety"
+            ? "your signed trigger"
+            : "your on-chain rule"}
         </CardRow>
         {started ? (
           <>
