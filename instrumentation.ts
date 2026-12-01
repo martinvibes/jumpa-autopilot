@@ -1,4 +1,4 @@
-// Starts the scheduled-save ticker once per Node server; set AUTOPILOT_SCHEDULER=off to rely on /api/schedule/tick.
+// Starts the savings-plan ticker once per Node server; set AUTOPILOT_SCHEDULER=off to rely on /api/plans/tick.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   if (process.env.NEXT_PHASE === "phase-production-build") return;

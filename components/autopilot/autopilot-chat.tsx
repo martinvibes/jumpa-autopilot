@@ -23,23 +23,33 @@ import type {
   ChatItem,
   ChatTurn,
   LinkedRule,
+  PlanProposal,
+  PlanView,
   RuleProposal,
-  ScheduleProposal,
-  ScheduleStatus,
 } from "@/lib/chat";
 import {
   type ChatAttachment,
   isAudioAttachment,
   withAttachmentNotes,
 } from "@/lib/chat-attachments";
+import {
+  deleteChat,
+  loadChats,
+  readActiveChat,
+  type SavedChat,
+  saveChat,
+  settle,
+  writeActiveChat,
+} from "@/lib/chat-history";
 import { ActionCard } from "./action-card";
 import { ActivityCard } from "./activity-card";
 import { AutopilotHeader } from "./autopilot-header";
 import { DeepLinkPrompt } from "./deep-link-prompt";
+import { PlanCard } from "./plan-card";
+import { PlansCard } from "./plans-card";
 import { RevokedCard } from "./revoked-card";
 import { RuleCard } from "./rule-card";
 import { SavingsCard } from "./savings-card";
-import { ScheduleCard } from "./schedule-card";
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -50,10 +60,12 @@ const SUGGESTIONS: Suggestion[] = [
   },
   { label: "Save 0.5 QOR now", Icon: WalletPlusIcon },
   {
-    label: "Save every day",
+    label: "Start a savings plan",
     Icon: CalendarDaysIcon,
-    prompt: "Save 0.5 QOR for me every day",
+    prompt:
+      "Start a savings plan called Holiday: save 0.5 QOR every day until I have 5 QOR",
   },
+  { label: "Show my plans", Icon: ReceiptAltIcon },
   { label: "Show my savings", Icon: MoneyBillIcon },
   {
     label: "What did you do?",
@@ -68,6 +80,17 @@ const SUGGESTIONS: Suggestion[] = [
 ];
 
 const newId = () => crypto.randomUUID();
+
+/** Entries with their live file URLs, for chats opened during this visit; storage keeps them without. */
+const live = new Map<string, ChatEntry[]>();
+
+const revokeUrls = (entries: ChatEntry[] = []) => {
+  for (const entry of entries)
+    for (const item of entry.items)
+      if (item.kind === "attachments")
+        for (const file of item.items)
+          if (file.url) URL.revokeObjectURL(file.url);
+};
 
 /** The model reads text only: typed words, voice transcripts and the reader's notes on files. */
 function toTurns(entries: ChatEntry[]): ChatTurn[] {
@@ -103,14 +126,51 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 /** Jumpa's chat screen, wired to an agent whose limits live on chain. */
 export function AutopilotChat() {
+  const [chatId, setChatId] = useState(newId);
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [draft, setDraft] = useState("");
   const [responding, setResponding] = useState(false);
   const [signing, setSigning] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [chats, setChats] = useState<SavedChat[]>([]);
+  // History lives in the browser, so the deep link waits until it has been read.
+  const [ready, setReady] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
+  /** A reopened chat is shown as it was, without moving it to the top of the list. */
+  const reopened = useRef(false);
+
+  const open = useCallback((chat: SavedChat) => {
+    reopened.current = true;
+    const restored = settle(live.get(chat.id) ?? chat.entries);
+    entriesRef.current = restored;
+    setChatId(chat.id);
+    setEntries(restored);
+    setDismissed(new Set(chat.dismissed));
+    setDraft("");
+    writeActiveChat(chat.id);
+  }, []);
+
+  useEffect(() => {
+    const saved = loadChats();
+    setChats(saved);
+    const active = saved.find((chat) => chat.id === readActiveChat());
+    if (active) open(active);
+    setReady(true);
+  }, [open]);
+
+  // Every change is kept, so "+" or leaving the screen never loses a thread.
+  useEffect(() => {
+    if (!ready || !entries.length) return;
+    live.set(chatId, entries);
+    if (reopened.current) {
+      reopened.current = false;
+      return;
+    }
+    setChats(saveChat({ id: chatId, entries, dismissed: [...dismissed] }));
+    writeActiveChat(chatId);
+  }, [ready, chatId, entries, dismissed]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll whenever the thread grows
   useEffect(() => {
@@ -207,7 +267,7 @@ export function AutopilotChat() {
     }
   };
 
-  const markStarted = (entryId: string, started: ScheduleStatus) =>
+  const markStarted = (entryId: string, started: PlanView) =>
     setEntries((prev) =>
       prev.map((entry) =>
         entry.id !== entryId
@@ -215,25 +275,30 @@ export function AutopilotChat() {
           : {
               ...entry,
               items: entry.items.map((item) =>
-                item.kind === "schedule" ? { ...item, started } : item,
+                item.kind === "plan" ? { ...item, started } : item,
               ),
             },
       ),
     );
 
-  const startSchedule = async (entryId: string, proposal: ScheduleProposal) => {
+  const startPlan = async (entryId: string, proposal: PlanProposal) => {
     setSigning(entryId);
     try {
-      const { schedule } = await post<{ schedule: ScheduleStatus }>(
-        "/api/schedule",
-        { amountQor: proposal.amountQor, everySeconds: proposal.everySeconds },
-      );
-      markStarted(entryId, schedule);
+      const { plan } = await post<{ plan: PlanView }>("/api/plans", {
+        name: proposal.name,
+        amountQor: proposal.amountQor,
+        everySeconds: proposal.everySeconds,
+        goalQor: proposal.goalQor,
+      });
+      markStarted(entryId, plan);
+      const until = plan.goalQor
+        ? `, until you have **${plan.goalQor} QOR**`
+        : "";
       addAgent([
         {
           kind: "text",
           reveal: true,
-          text: `**Signed and running.** I'll save **${schedule.amountQor} QOR** ${schedule.every}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **stop saving** any time`,
+          text: `**${plan.name} is signed and running.** I'll save **${plan.amountQor} QOR** ${plan.every}${until}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **pause ${plan.name}** or **stop ${plan.name}** any time`,
         },
       ]);
     } catch (err) {
@@ -253,27 +318,57 @@ export function AutopilotChat() {
     addAgent([{ kind: "text", text: "No problem, **nothing was signed**." }]);
   };
 
-  const startOver = () => {
-    for (const entry of entries) {
-      for (const item of entry.items) {
-        if (item.kind !== "attachments") continue;
-        for (const file of item.items)
-          if (file.url) URL.revokeObjectURL(file.url);
-      }
-    }
+  /** "+" keeps the current thread in Recent and opens an empty one. */
+  const startNew = useCallback(() => {
+    entriesRef.current = [];
+    setChatId(newId());
     setEntries([]);
     setDismissed(new Set());
+    setDraft("");
+    writeActiveChat(null);
+  }, []);
+
+  const remove = (id: string) => {
+    revokeUrls(live.get(id));
+    live.delete(id);
+    deleteChat(id);
+    setChats((prev) => prev.filter((chat) => chat.id !== id));
+    if (id === chatId) startNew();
   };
 
+  const select = (id: string) => {
+    const chat = chats.find((c) => c.id === id);
+    if (chat) open(chat);
+  };
+
+  const prompted = useCallback(
+    (text: string) => {
+      // A prompt from elsewhere in the app starts its own thread.
+      if (entriesRef.current.length) startNew();
+      send(text);
+    },
+    [send, startNew],
+  );
+
+  const busy = responding || signing !== null;
   const started = entries.length > 0;
 
   return (
     <div className="relative isolate mx-auto flex min-h-dvh max-w-app flex-col pb-4">
-      <Suspense fallback={null}>
-        <DeepLinkPrompt onPrompt={send} />
-      </Suspense>
+      {ready ? (
+        <Suspense fallback={null}>
+          <DeepLinkPrompt onPrompt={prompted} />
+        </Suspense>
+      ) : null}
       <ChatBackdrop soft={started} />
-      <AutopilotHeader onNew={startOver} />
+      <AutopilotHeader
+        chats={chats}
+        activeId={entries.length ? chatId : null}
+        busy={busy}
+        onNew={startNew}
+        onSelect={select}
+        onDelete={remove}
+      />
 
       {started ? (
         <>
@@ -307,17 +402,19 @@ export function AutopilotChat() {
                         explorer={item.explorer}
                       />
                     );
-                  case "schedule":
+                  case "plan":
                     return (
-                      <ScheduleCard
+                      <PlanCard
                         proposal={item.proposal}
                         started={item.started}
                         busy={signing === entryId}
                         closed={dismissed.has(entryId)}
-                        onSign={() => startSchedule(entryId, item.proposal)}
+                        onSign={() => startPlan(entryId, item.proposal)}
                         onCancel={() => cancel(entryId)}
                       />
                     );
+                  case "plans":
+                    return <PlansCard plans={item.plans} />;
                 }
               }}
             />
@@ -344,7 +441,7 @@ export function AutopilotChat() {
           value={draft}
           onChange={setDraft}
           onSend={(attachments, text) => send(text ?? draft, attachments)}
-          disabled={responding || signing !== null}
+          disabled={busy}
         />
       </ChatDock>
     </div>

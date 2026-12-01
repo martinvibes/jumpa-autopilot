@@ -34,7 +34,7 @@ Autopilot puts that decision on chain:
 | Target limits | `allowedEvmCalls: ["<vault>/0xd0e30db0"]`, so the agent may only call `deposit()` | same |
 | Duration limits | the agent key's `expiryUnix` | same |
 | Transaction limits | each agent execution carries a per-key nonce the chain checks and consumes, so a signed request runs once; the saver's EVM window caps its own transaction count (`maxTxs`) | same, and [`lib/qorechain/vault.ts`](lib/qorechain/vault.ts) |
-| Authenticated messaging | the saver's mandate and every standing schedule are signed with secp256k1 **and** ML-DSA-87 (QoreSign `signMessage`); the agent verifies them against the key registered on chain (`verifyMessageWithChain`) before it links, and again before every scheduled run | [`lib/mandate.ts`](lib/mandate.ts), [`lib/schedule.ts`](lib/schedule.ts) |
+| Authenticated messaging | the saver's mandate and every savings plan are signed with secp256k1 **and** ML-DSA-87 (QoreSign `signMessage`); the agent verifies them against the key registered on chain (`verifyMessageWithChain`) before it links, and again before every plan run | [`lib/mandate.ts`](lib/mandate.ts), [`lib/plans.ts`](lib/plans.ts) |
 | Kill switch | `MsgRevokeAuthenticator`, owner-signed: the agent key stops working as soon as the tx lands | [`lib/qorechain/agent.ts`](lib/qorechain/agent.ts) |
 | Scoped EVM window | the saver's own EVM transactions run inside `MsgOpenEVMWindow` grants: one for the vault deploy, one narrowed to the vault address for top-ups | [`lib/qorechain/vault.ts`](lib/qorechain/vault.ts) |
 | Post-quantum signatures | saver and relayer register ML-DSA-87 keys; every later tx they send is hybrid-signed | [`lib/qorechain/owner.ts`](lib/qorechain/owner.ts), [`lib/qorechain/relayer.ts`](lib/qorechain/relayer.ts) |
@@ -47,9 +47,9 @@ ship inside.
 | Screen | What it does |
 | --- | --- |
 | `/` Landing | What Autopilot is, how the chain enforces it, and live testnet proof you can open on the explorer |
-| `/home` Home | Vault balance, the agent's status and today's spend against the daily cap, the running schedule, promo snaps, quick actions (Send, Swap, Naira savings and Cards are marked **Soon**) and recent activity |
+| `/home` Home | Vault balance, the agent's status and today's spend against the daily cap, promo snaps, quick actions (Send, Swap, Naira savings and Cards are marked **Soon**), savings plans and recent activity |
 | `/home/chat` Chat | Type, send a **voice note**, or **attach a payslip or statement** and the agent suggests a rule. Replies are short and formatted; every on-chain step shows as a card with its explorer link |
-| `/rules` Rules | The limits that are live on chain, a daily meter, the signed mandate, the schedule, and **Revoke agent** |
+| `/rules` Rules | The limits that are live on chain, a daily meter, every savings plan, the signed mandate, and **Revoke agent** |
 | `/activity` Activity | Every save, refusal and rule change, each with the chain's verdict and a link to the tx |
 | `/profile` Me | The saver's addresses and post-quantum key, the agent and relayer keys, and the network (biometrics, recovery phrase and notifications are marked **Soon**) |
 
@@ -57,10 +57,12 @@ What the agent can do from chat:
 
 - **Draft a rule** from plain words ("save 0.5 at a time, never more than 1, for a week") for you to sign.
 - **Save now**, within the rule. Ask for more and the chain refuses; the agent explains why in plain words.
-- **Save on a schedule** ("save 0.5 QOR every day"). You sign the schedule once; the agent runs it on
-  its own. If a run hits the daily cap it waits for the 00:00 UTC reset; if the rule no longer allows
-  it, it stops and tells you why.
-- **Show** your savings, your rule and what it has done.
+- **Run savings plans** ("Holiday: save 0.5 QOR every day until I have 5"). Run as many as you like,
+  each with its own amount, rhythm and optional goal. You sign each plan once, in chat or from the
+  **New plan** sheet on Home; the agent runs it on its own. All plans share the one daily cap: if a
+  run hits it, the plans wait for the 00:00 UTC reset; if the rule no longer allows a plan, it stops
+  and says why. Pause, resume or end any plan from chat or its detail sheet, no signature needed.
+- **Show** your savings, your plans, your rule and what it has done.
 - **Switch itself off** ("revoke the agent"), on chain, in one tap.
 
 ## The flow
@@ -148,15 +150,18 @@ npm run chain:demo      # scoped top-up, signed mandate, one allowed save, two r
 npm run dev             # landing at http://localhost:3000, the app at /home, chat at /home/chat
 ```
 
-### Scheduled saves
+### Savings plans
 
 `next dev` and `next start` run a small ticker inside the server process (every 15 s, see
-[`instrumentation.ts`](instrumentation.ts)) that runs any save that is due. On a host without a
+[`instrumentation.ts`](instrumentation.ts)) that runs every plan that is due. On a host without a
 long-lived process, set `AUTOPILOT_SCHEDULER=off` and call the tick route from a cron instead:
 
 ```bash
-curl -X POST https://your-host/api/schedule/tick -H "Authorization: Bearer $CRON_SECRET"
+curl -X POST https://your-host/api/plans/tick -H "Authorization: Bearer $CRON_SECRET"
 ```
+
+Plans live in `.data/plans.json`. A `.data/schedule.json` from an earlier version becomes one plan,
+"Daily savings", the first time the plans are read; its signed instruction carries over unchanged.
 
 `npm run chain:compile` rebuilds the vault artifact from [`contracts/JumpaSavingsVault.sol`](contracts/JumpaSavingsVault.sol).
 
@@ -168,21 +173,23 @@ app/                     routes only
   (app)/                 home, home/chat, rules, activity, profile
   api/chat               one saver message in, agent reply and cards out
   api/rule               "Sign & link": mandate signature, verification, on-chain link
-  api/schedule           start, read and stop a signed schedule; tick/ runs due saves
+  api/plans              list and sign plans; [id]/ pauses, resumes, ends or removes one; tick/ runs due saves
   api/agent/revoke       the kill switch
   api/voice, attachments voice transcription and file reading (nothing is stored)
 components/
   landing/               landing sections; copy in content.ts, testnet proof in proof.ts
   home/ rules/ activity/ profile/   the app's tabs, built from Jumpa's components
   chat/                  chat primitives ported from Jumpa (bubble, composer, voice, attachments)
-  autopilot/             the chat screen and its rule, action, savings, schedule and revoke cards
+  autopilot/             the chat screen, its history panel, and its rule, action, savings, plan and revoke cards
+  plans/                 the savings plans list, the New plan sheet and each plan's detail sheet
   ui/                    buttons, sheets, icons
 contracts/               JumpaSavingsVault.sol and its compiled artifact
 lib/
   qorechain/             network, keys, hybrid signers, relayer, agent lane, vault
   autopilot.ts           approve a rule, save, attempt a withdraw, revoke, read savings
   mandate.ts             hybrid signing and on-chain verification of saver messages
-  schedule.ts            the signed schedule; schedule-runner.ts runs it, ticker.ts wakes it
+  plans.ts               signed savings plans; plan-runner.ts runs the due ones, ticker.ts wakes it
+  chat-history.ts        past chats, kept in the browser
   llm.ts                 DeepSeek tool loop; the model never decides what is allowed
   overview.ts            what each tab shows, read from the chain and the local log
   state.ts               local record of the vault, the mandate and agent activity
@@ -195,7 +202,7 @@ scripts/                 key generation, testnet setup, end-to-end demo
 - **Demo wallet keys live in `.env.local` on the server.** In Jumpa, keys are generated and kept on the user's device; this repo keeps them server-side so judges can run it in one command.
 - **Target limits apply to contract calls.** `allowedEvmCalls` bounds calls with calldata. A plain value transfer is still bounded by the per-save and daily caps.
 - **The daily cap resets per UTC day**, as the chain defines it.
-- **One saver per deployment.** The demo keeps its record (vault, mandate, schedule, activity) in a
+- **One saver per deployment.** The demo keeps its record (vault, mandate, plans, activity) in a
   local `.data/` folder; the chain stays the source of truth for what the agent may do.
 - **Voice notes and files are read by a model on OpenRouter** to turn them into text. Nothing is stored.
 

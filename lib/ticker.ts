@@ -1,4 +1,4 @@
-import { runDueSave } from "@/lib/schedule-runner";
+import { runDuePlans } from "@/lib/plan-runner";
 
 const TICK_MS = 15_000;
 const flag = globalThis as typeof globalThis & { __autopilotTicker?: boolean };
@@ -8,6 +8,6 @@ export function startTicker() {
   if (flag.__autopilotTicker) return;
   flag.__autopilotTicker = true;
   setInterval(() => {
-    runDueSave().catch((err) => console.error("[schedule]", err));
+    runDuePlans().catch((err) => console.error("[plans]", err));
   }, TICK_MS).unref();
 }

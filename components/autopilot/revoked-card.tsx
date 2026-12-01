@@ -23,7 +23,7 @@ export function RevokedCard({
       </CardTitle>
       <CardRule />
       <CardRow label="Signed by">your wallet</CardRow>
-      <CardRow label="Schedule">stopped</CardRow>
+      <CardRow label="Plans">stopped</CardRow>
       <CardRow label="Tx">
         <TxHash hash={txHash} />
       </CardRow>
