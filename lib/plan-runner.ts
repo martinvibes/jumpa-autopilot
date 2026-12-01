@@ -5,7 +5,7 @@ import { formatQor, parseQor } from "@/lib/qorechain/network";
 
 const RETRY_MS = 60_000;
 
-const nextUtcMidnight = (from: Date) =>
+export const nextUtcMidnight = (from: Date) =>
   new Date(
     Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + 1),
   );
@@ -33,7 +33,7 @@ function verdict(
 }
 
 /** Network trouble is worth another try soon; anything else means the plan can't run. */
-const isTransient = (err: unknown) =>
+export const isTransient = (err: unknown) =>
   /fetch failed|timeout|timed out|ECONN|ENOTFOUND|EAI_AGAIN|socket|5\d\d/i.test(
     err instanceof Error ? err.message : String(err),
   );

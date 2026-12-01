@@ -1,3 +1,4 @@
+import { stopAllAutomations } from "@/lib/automations";
 import type {
   ActionResult,
   LinkedRule,
@@ -110,8 +111,9 @@ export async function revokeAgent(): Promise<{ txHash: string }> {
     memo: "jumpa-autopilot revoke",
   });
   await logEvent("revoked", res.transactionHash);
-  // Plans would only collect refusals from here on.
+  // Plans and smart triggers would only collect refusals from here on.
   await stopAllPlans("Stopped when you revoked the agent");
+  await stopAllAutomations("Stopped when you revoked the agent");
   return { txHash: res.transactionHash };
 }
 
@@ -145,8 +147,9 @@ async function executeWithRetry(
 
 export async function saveNow(
   amountQor: string,
-  trigger: "chat" | "schedule" = "chat",
-  plan?: ActionResult["plan"],
+  trigger: "chat" | "schedule" | "automation" = "chat",
+  /** The plan, or the smart trigger, the save runs for. */
+  source?: { id: string; name: string },
 ): Promise<ActionResult> {
   await requireMandate();
   const vault = await vaultAddress();
@@ -162,7 +165,9 @@ export async function saveNow(
     ok: outcome.ok,
     txHash: outcome.txHash,
     reason: outcome.reason,
-    ...(plan ? { plan } : {}),
+    ...(source
+      ? { [trigger === "automation" ? "automation" : "plan"]: source }
+      : {}),
   };
   await logActivity(result, trigger);
   return result;
