@@ -1,0 +1,1164 @@
+@import "tailwindcss";
+
+@custom-variant dark (
+  &:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *)
+);
+
+/*
+ * Jumpa design tokens. Each declaration creates the variable and its utilities
+ * (`--color-jumpa-primary-600` -> `bg-jumpa-primary-600`, `text-…`, `border-…`).
+ * Never write a raw hex, rgb() or px font-size in a component — add it here.
+ */
+
+@theme static {
+  /* Brand base */
+  --color-jumpa-black: #000000;
+  --color-jumpa-white: #ffffff;
+
+  /* Primary (purple) — the core brand ramp */
+  --color-jumpa-primary-50: #f5f0ff;
+  --color-jumpa-primary-100: #ede4ff;
+  --color-jumpa-primary-200: #ddcdff; /* savings progress track */
+  --color-jumpa-primary-300: #c6a5ff;
+  --color-jumpa-primary-400: #ac72ff;
+  --color-jumpa-primary-500: #963aff;
+  --color-jumpa-primary-550: #9d3fff; /* currency badge on a swap receipt */
+  --color-jumpa-primary-600: #8f12ff; /* primary action / brand purple */
+  --color-jumpa-primary-700: #8301ff;
+  --color-jumpa-primary-900: #5b02b0;
+  --color-jumpa-primary-950: #370078;
+
+  /* Alt (lime accent) */
+  --color-jumpa-alt-50: #fdffe4;
+  --color-jumpa-alt-100: #faffc4;
+  --color-jumpa-alt-200: #f3ff90;
+  --color-jumpa-alt-300: #e5ff50;
+  --color-jumpa-alt-400: #d5ff19; /* active pagination pill, highlights */
+  --color-jumpa-alt-500: #b6e600;
+  --color-jumpa-alt-700: #6a8b00; /* landing page footer link hover */
+  --color-jumpa-alt-800: #546d07;
+  --color-jumpa-alt-900: #475c0b;
+  --color-jumpa-alt-950: #243400;
+
+  /* Secondary (magenta-purple) */
+  --color-jumpa-secondary-50: #fbf5ff;
+  --color-jumpa-secondary-100: #e8dff1; /* "Recent" filter pill in chat */
+  --color-jumpa-secondary-400: #c477ff; /* border of a bank-details block in chat */
+  --color-jumpa-secondary-600: #a02eef;
+  --color-jumpa-secondary-950: #410566; /* savings plan progress caption */
+
+  /* Greys */
+  --color-jumpa-grey-300: #abb0ba; /* close button on the chat header */
+  --color-jumpa-grey-400: #9ca3af; /* savings field placeholder */
+  --color-jumpa-grey-500: #6b7381;
+  --color-jumpa-grey-600: #4b5563;
+
+  /* Neutrals — light-screen surfaces, borders and copy. Read off the exports,
+     not Figma variables, so the names are ours. Distinct from `grey` above. */
+  --color-jumpa-neutral-25: #fbfbfb; /* label on a chat Confirm button */
+  --color-jumpa-neutral-50: #fafafa; /* card / key / chip surface */
+  --color-jumpa-neutral-60: #f8f8f8; /* settings card border */
+  --color-jumpa-neutral-75: #f4f4f4; /* bottom-sheet grab handle */
+  --color-jumpa-neutral-90: #f1f1f1; /* bottom-nav hairline */
+  --color-jumpa-neutral-95: #f0f0f0; /* chat bubble, card and chip surface */
+  --color-jumpa-neutral-100: #efefef; /* hairline border */
+  --color-jumpa-neutral-200: #e9e9e9; /* rule beside "Or Sign Up With" */
+  --color-jumpa-neutral-250: #e1e1e1; /* "+" button inside the chat composer */
+  --color-jumpa-neutral-265: #c3c3c3; /* notification timestamp */
+  --color-jumpa-neutral-275: #b2b2b2; /* label on a chat Cancel button */
+  --color-jumpa-neutral-300: #a1a1a1; /* KYC card supporting copy */
+  --color-jumpa-neutral-350: #979797; /* asset ticker name */
+  --color-jumpa-neutral-375: #8f8f8f; /* field label inside a card sheet */
+  --color-jumpa-neutral-400: #818181; /* transaction date */
+  --color-jumpa-neutral-425: #767676; /* notification read state */
+  --color-jumpa-neutral-450: #646464; /* label on a "Coming Soon" row */
+  --color-jumpa-neutral-475: #5e5e5e; /* statement download in the history header */
+  --color-jumpa-neutral-500: #4f4f4f; /* captions, "Or Sign Up With" */
+  --color-jumpa-neutral-550: #555555; /* asset amount on a transfer card */
+  --color-jumpa-neutral-600: #464646; /* social button label */
+  --color-jumpa-neutral-700: #434343; /* transaction amount */
+  --color-jumpa-neutral-750: #2f2f2f; /* chat Cancel button, "Successful" */
+  --color-jumpa-neutral-775: #212121; /* transaction status */
+  --color-jumpa-neutral-800: #161616; /* supporting copy under a heading */
+  --color-jumpa-neutral-900: #141414; /* "Resend Code" */
+
+  /* Transfer flows — read off the send/swap exports, not Figma variables. */
+  --color-jumpa-primary-525: #972cff; /* asset medallion on a review row */
+  --color-jumpa-primary-575: #9019ff; /* amount-entry canvas */
+  --color-jumpa-secondary-150: #ebddff; /* swap header "+" button */
+  --color-jumpa-secondary-200: #ecd4ff; /* placeholder inside a transfer field */
+  --color-jumpa-secondary-300: #ddb2ff; /* balance line on the amount screen */
+  --color-jumpa-grey-100: #f1f2f4; /* transfer field border */
+  --color-jumpa-slate-500: #6d739b; /* option captions in the auto-lock sheet */
+  --color-jumpa-slate-600: #545367; /* amount and asset text on the Jumpa send screens */
+  --color-jumpa-grey-450: #898a8d; /* inactive tab in the asset picker */
+
+  /* Semantic */
+  --color-jumpa-verified: #47c2ff;
+  --color-jumpa-fill-primary: #787880;
+  /* Warm paper for the chat's money cards — the cold greys read as system UI,
+     not as something friendly to hand money to. */
+  --color-jumpa-warm-50: #fffbf4;
+  --color-jumpa-warm-100: #fdf3e6;
+  --color-jumpa-warm-200: #f4e5d2;
+  --color-jumpa-warm-700: #8a6733; /* label on a warm surface */
+
+  /* SEP-24 anchor window. The hosted sandbox is deliberately dark so it reads as
+     the anchor's own surface, not ours. Read off the sandbox, not Figma. */
+  --color-jumpa-anchor-950: #0a0b10; /* window base */
+  --color-jumpa-anchor-900: #0c0d14; /* panel, header and footer bars */
+  --color-jumpa-anchor-800: #12131a; /* raised row, input */
+
+  /* Landing page — read off the marketing frames, not Figma variables. */
+  --color-jumpa-ink: #1a0a33; /* landing headings and body copy */
+  --color-jumpa-ink-muted: #5e5470; /* landing supporting copy */
+  --color-jumpa-surface: #fcfaff; /* landing cards and menu rows */
+  --color-jumpa-surface-alt: #fbfaff; /* How it works phone card */
+  --color-jumpa-surface-faq: #f6f1ff; /* FAQ band on phones */
+  --color-jumpa-lavender-200: #e6dcf5; /* hero badge, security card strokes */
+  --color-jumpa-lavender-250: #e5dbff; /* hero badge on phones, FAQ rules */
+  --color-jumpa-lavender-275: #d9c8f5; /* device sign-out pill, auto-lock radio */
+  --color-jumpa-lavender-300: #d3bffc; /* PIN preview shadow */
+  --color-jumpa-lavender-500: #9f9fc5; /* testimonial roles */
+  --color-jumpa-sand: #e6d9d0; /* testimonial screenshot ground */
+  --color-jumpa-ink-soft: #3b2c52; /* Receive card body */
+  --color-jumpa-lavender-100: #f0ddff; /* testimonial screenshot frame */
+  --color-jumpa-lavender-800: #5c418e; /* account number in the CTA bubble */
+  --color-jumpa-neutral-255: #d9d9d9; /* inactive testimonial dot */
+  --color-jumpa-primary-650: #8012ff; /* foot of the CTA band on phones */
+  --color-jumpa-surface-glow: #efdeff; /* centre of the account-access card */
+  --color-jumpa-surface-dim: #faf9fc; /* mid stop of the account-access card */
+
+  /* Red is an error (something failed, or the input is wrong) or a destructive
+     action. Yellow is only a heads-up where nothing has gone wrong. Waiting and
+     in-progress states are purple, never yellow. */
+  --color-jumpa-danger: #ff0004; /* errors, failed states, destructive actions */
+  --color-jumpa-danger-50: #fff0f0; /* error ground: toasts, sheets, notices */
+  --color-jumpa-danger-100: #ffd7d8; /* HELP badge on the home support control */
+  --color-jumpa-danger-400: #ff383c; /* amount above the spendable balance */
+  --color-jumpa-warning: #e69200; /* cautions only, never an error */
+  --color-jumpa-warning-50: #fff5e6; /* caution ground */
+  --color-jumpa-success: #11a929; /* positive 24h change on an asset card */
+  --color-jumpa-pin-rule: #193d26; /* slot underline in the chat PIN sheet */
+  --color-jumpa-success-50: #e7f8ee; /* "Done" pill on the KYC tier cards */
+  --color-jumpa-success-700: #15803d; /* "Done" pill label */
+  --color-jumpa-tier-track: #5b2fa0; /* unfilled segment of the KYC tier meter */
+  --color-jumpa-avatar: #f9b4c8; /* edit-profile avatar disc */
+
+  /* Transaction history and bills */
+  --color-jumpa-navy-900: #05153a; /* "Transactions" label, chip labels, filter glyph */
+  --color-jumpa-navy-850: #08183e; /* currency tab and filter chip labels */
+  --color-jumpa-neutral-55: #f9f9fb; /* currency tab and filter chip surface */
+  --color-jumpa-primary-75: #f4e8ff; /* selected chip in the filter sheet */
+  --color-jumpa-success-500: #0ab46d; /* money in: amount, arrow, trend */
+  --color-jumpa-rose-50: #fee9eb; /* debit-to-bank disc */
+  --color-jumpa-rose-500: #fb4f6e; /* debit-to-bank amount */
+  --color-jumpa-violet-50: #f9f5ff; /* foot of the naira balance card */
+  --color-jumpa-mint-25: #f5fafa; /* head of the USD balance card */
+  --color-jumpa-mint-50: #f3faf9; /* foot of the USD balance card */
+  --color-jumpa-lilac-25: #f5f4fe; /* head of the crypto balance card */
+  --color-jumpa-lilac-50: #f5f1fd; /* foot of the crypto balance card */
+  --color-jumpa-coin-glow: #ffab46; /* inner glow on the crypto card's BTC coin */
+
+  /* Airtime and data */
+  --color-jumpa-ink-subtle: #9791a1; /* amount placeholder */
+  --color-jumpa-violet-25: #faf7ff; /* selected data plan */
+  --color-jumpa-lilac-100: #efeafd; /* contact button disc */
+  --color-jumpa-lilac-150: #ebe5fd; /* "Paying from" wallet disc */
+  --color-jumpa-neutral-270: #bebebe; /* chevrons and carrier caret */
+
+  /* Home, savings and deposit redesign */
+  --color-jumpa-violet-950: #230159; /* labels on the home action pills */
+  --color-jumpa-violet-900: #331663; /* caption on an empty savings plan list */
+  --color-jumpa-violet-920: #2a1450; /* active bottom-nav label */
+  --color-jumpa-green-50: #f5fbf7; /* light end of the NGN account card */
+  --color-jumpa-green-100: #e5f6ed; /* deep end of the NGN account card */
+  --color-jumpa-blue-50: #f2f4fd; /* light end of the USD account card */
+  --color-jumpa-blue-100: #cedcfc; /* deep end of the USD account card */
+
+  /* Home ads */
+  --color-jumpa-alt-250: #ebff93; /* sheen across the savings ad headline */
+  --color-jumpa-alt-350: #dcf667; /* sheen across the airtime ad headline */
+  --color-jumpa-primary-925: #560b99; /* foot of the airtime ad */
+
+  /* Auto-save */
+  --color-jumpa-grey-950: #0b0b0f; /* headings and figures */
+  --color-jumpa-grey-200: #d1d5db; /* ring of an unpicked radio */
+  --color-jumpa-grey-150: #eef0f4; /* option, row and summary card border */
+  --color-jumpa-grey-75: #f4f4f8; /* currency switch track */
+  --color-jumpa-lavender-150: #e7e3f0; /* step still ahead on the progress rail */
+  --color-jumpa-primary-25: #f7f4ff; /* review summary card */
+  --color-jumpa-primary-30: #f8f0ff; /* foot of the savings pop-up */
+  --color-jumpa-primary-975: #1d014a; /* savings pop-up body copy */
+  /* Referral leaderboard page. The frame uses raw hexes, so these are named by scale. */
+  --color-jumpa-primary-90: #f0e8ff; /* podium and table rules */
+  --color-jumpa-primary-175: #e3ccff; /* step numbers */
+  --color-jumpa-primary-450: #a04bff; /* start of the referral buttons and cards */
+  --color-jumpa-primary-800: #7a0be0; /* foot of the 1st place card on phones */
+  --color-jumpa-medal-gold-light: #ffe066; /* 1st place medal, top */
+  --color-jumpa-medal-gold: #f59e0b; /* 1st place medal, bottom */
+  --color-jumpa-medal-silver-light: #f3f4f6; /* 2nd place medal, top */
+  --color-jumpa-medal-bronze-light: #f9c48f; /* 3rd place medal, top */
+  --color-jumpa-medal-bronze: #b45309; /* 3rd place medal, bottom */
+  --color-jumpa-medal-ink: #5a3300; /* number on the gold and bronze medals */
+  --color-jumpa-alt-150: #f1ffb8; /* lime initials disc */
+  --color-jumpa-alt-925: #3b4a00; /* initials on a lime disc */
+  --color-jumpa-peach-100: #ffe7d1; /* peach initials disc */
+  --color-jumpa-peach-700: #7a3300; /* initials on a peach disc */
+  --color-jumpa-sky-100: #ddf4ff; /* sky initials disc */
+  --color-jumpa-sky-700: #0b4f6c; /* initials on a sky disc */
+
+  /* Typography. Geist at every size — the face the Figma file specifies.
+     `display` and `numeric` still stand in for Gotham Ultra and Neue Montreal,
+     which are licensed and not ours to ship. See README.md. */
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* Sizes the default scale lacks. */
+  --text-2xs: 0.625rem; /* 10px: status pills and captions */
+  --text-figure: 1.625rem; /* 26px: amount on the referrals card */
+
+  /* Layout. The app is one centred column; this is how wide it is allowed to
+     get. Everything that pins to the column edge reads `max-w-app` from here —
+     never write the literal, or the pieces drift apart. */
+  --container-app: 500px;
+
+  /* Letter-spacing. The landing frames track every size at -1% of the size;
+     the footer's small print is tighter and the Receive card's "+$274" is a
+     display setting of its own. */
+  --tracking-jumpa: -0.01em;
+  --tracking-jumpa-snug: -0.03em;
+  --tracking-jumpa-tight: -0.04em; /* slanted headline on the savings ad */
+  --tracking-jumpa-tighter: -0.05em; /* slanted headline on the savings pop-up */
+  /* The footer tracks a flat -0.42px, so its 24px type lands between the two. */
+  --tracking-jumpa-wide: -0.0175em;
+  --tracking-jumpa-display: -0.17em;
+
+  /* Radius */
+  --radius-pill: 100px; /* buttons, chat bubbles, pagination, inputs */
+  --radius-hairline: 5px; /* date and search pills on the history screen */
+  --radius-chip: 8px; /* recovery-phrase words */
+  --radius-tile: 10px; /* inner surface of an inset card */
+  --radius-tab: 15px; /* history currency tabs and filter chips */
+  --radius-panel: 16px; /* PIN box, backup option rows */
+  --radius-card: 18px;
+  --radius-row: 20px; /* device cards */
+  --radius-surface: 22px; /* every surface in the chat thread, plus the composer and its suggestion card */
+  --radius-dock: 32px; /* chat composer dock and its suggestion card */
+  --radius-key: 24px; /* keypad keys */
+  --radius-sheet: 40px; /* keypad panel, bottom sheet */
+  --radius-screen: 48px; /* device-frame corner in the mockups */
+
+  /* Elevation */
+  --shadow-jumpa-sm: 0 2px 4px 0 rgb(27 28 29 / 0.04);
+  --shadow-jumpa-disc: 0 0 16px rgb(0 0 0 / 0.35); /* direction disc on a quote */
+  --shadow-jumpa-toast: 0 8px 24px rgb(17 17 17 / 0.08); /* toast, lifted off the screen under it */
+  --shadow-jumpa-ad-rim: inset 0 4px 6px rgb(143 18 255 / 0.16); /* purple lip along the top of the one-app ad */
+  --shadow-jumpa-thumb: 0 2px 6px rgb(0 0 0 / 0.08); /* thumb of the auto-save currency switch */
+  --shadow-jumpa-card:
+    0 6px 7px rgb(0 0 0 / 0.1), 2px 25px 12.5px rgb(0 0 0 / 0.09),
+    4px 57px 17px rgb(0 0 0 / 0.05), 7px 101px 20px rgb(0 0 0 / 0.01);
+
+  /* KYC liveness frame. The selfie oval tints with the stage it is in — a soft
+     halo rather than a neon ring, so it reads as brand chrome and not an alert.
+     Mixed from the status tokens, so a palette change carries to the halo. */
+  --shadow-jumpa-vignette: inset 0 0 40px 12px rgb(0 0 0 / 0.28);
+  /* Figma's Glass effect on Home's transfer pills and "More accounts" tag, which
+     its CSS export drops: shaded in from the top-left over a white bottom rim. */
+  --shadow-jumpa-glass:
+    inset 2px 3px 9px rgb(0 0 0 / 0.045), inset -2px -2px 3px #fff;
+  --shadow-jumpa-halo-idle: 0 0 0 5px
+    color-mix(in srgb, var(--color-jumpa-primary-600) 7%, transparent);
+  --shadow-jumpa-halo-active:
+    0 0 0 5px
+    color-mix(in srgb, var(--color-jumpa-primary-600) 14%, transparent),
+    0 12px 36px -12px
+    color-mix(in srgb, var(--color-jumpa-primary-600) 55%, transparent);
+  --shadow-jumpa-halo-good:
+    0 0 0 5px color-mix(in srgb, var(--color-jumpa-success) 14%, transparent),
+    0 12px 36px -12px
+    color-mix(in srgb, var(--color-jumpa-success) 55%, transparent);
+}
+
+/*
+ * Landing faces. `inline`, not `static`: next/font defines these variables on
+ * the landing `<main>` only, so the utility has to emit the `var()` where it is
+ * used — a static theme var would resolve at `:root`, where they don't exist.
+ */
+@theme inline {
+  --font-jakarta:
+    var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-inter: var(--font-inter-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Motion. One easing curve and a fixed set of named animations, so every screen
+ * settles the same way. All of them move `opacity`, `transform` or `filter` only
+ * — never a property that reflows, or the Figma geometry shifts while animating.
+ * `prefers-reduced-motion` switches the lot off in the base layer below.
+ */
+@theme static {
+  /* Nearly all of the travel happens up front, then a long soft settle — that
+     tail is what reads as smooth rather than quick. */
+  --ease-jumpa: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Screens and list items entering. */
+  --animate-rise: rise 620ms var(--ease-jumpa) both;
+  --animate-fade: fade 420ms var(--ease-jumpa) both;
+
+  /* Sheets: the panel travels, the scrim behind it just fades. */
+  --animate-sheet-up: sheet-up 520ms var(--ease-jumpa) both;
+  --animate-drop-in: drop-in 300ms var(--ease-jumpa) both;
+  --animate-pop-in: pop-in 300ms var(--ease-jumpa) both;
+  /* Content swapping sideways, e.g. a currency switch. `--slide-from` picks the side. */
+  --animate-slide-in: slide-in 520ms var(--ease-jumpa) both;
+  /* A meter filling from its start on first paint. */
+  --animate-meter-fill: meter-fill 900ms var(--ease-jumpa) both;
+
+  /* One word of a chat reply. Staggered by `.stagger-word`. */
+  --animate-word: word 460ms var(--ease-jumpa) both;
+  --animate-typing: typing 1.3s ease-in-out infinite;
+  /* Marks the slot the next digit lands in. */
+  --animate-caret: caret 1.1s steps(1, end) infinite;
+  /* One bar of the voice waveform. Staggered by `.stagger-bar`. */
+  --animate-wave: wave 1000ms ease-in-out infinite;
+  /* Indeterminate progress, for work whose length we cannot know. */
+  --animate-progress: progress 1250ms var(--ease-jumpa) infinite;
+
+  /* Landing reveals. Longer travel and a longer settle than `rise` — these land
+     a full-bleed marketing section, not a list row. Driven either by a plain
+     `animate-*` utility (the hero, which plays at first paint) or by a
+     `.reveal*` marker and the observer below. Travel is in design units, so it
+     scales with the frame instead of overshooting on a phone. */
+  --animate-reveal: reveal 780ms var(--ease-jumpa) both;
+  --animate-reveal-left: reveal-left 780ms var(--ease-jumpa) both;
+  --animate-reveal-right: reveal-right 780ms var(--ease-jumpa) both;
+  --animate-reveal-zoom: reveal-zoom 900ms var(--ease-jumpa) both;
+  /* One waveform bar, grown from its own centre out. */
+  --animate-reveal-bar: reveal-bar 700ms var(--ease-jumpa) both;
+  /* Decorative artwork, tied to the scroll position rather than a clock. */
+  --animate-drift: drift linear both;
+
+  /* The hero headline, played once at the first paint. The lead's characters
+     flip up off the baseline like a split-flap board while a caret blinks at
+     the tail; the gradient word then lands on a curve of its own and a single
+     sheen crosses it. Overshoots and settles — the one place on the page that
+     does, because it is the one thing everybody looks at. */
+  --ease-jumpa-pop: cubic-bezier(0.22, 1.36, 0.36, 1);
+  --animate-flip: flip 720ms var(--ease-jumpa) both;
+  --animate-land: land 760ms var(--ease-jumpa-pop) both;
+  --animate-sheen: sheen 900ms ease-out both;
+  --animate-type-caret: type-caret 1300ms steps(1, end) both;
+
+  /* KYC live selfie: the shutter flash, and the sweep that runs while the
+     liveness check is watching, so a working camera never looks frozen. */
+  --animate-kyc-flash: kyc-flash 360ms var(--ease-jumpa) forwards;
+  --animate-kyc-scan: kyc-scan 2600ms var(--ease-jumpa) infinite;
+
+  /* One confetti piece on the waitlist celebration. Each carries its own
+     `--dx`/`--dy`/`--spin`, so one keyframe scatters the whole burst. */
+  --animate-confetti: confetti 1400ms var(--ease-jumpa) both;
+  /* Landing marquees. The track holds `--copies` identical sets and slides by
+     exactly one, so the loop has no seam. Duration is per set: `--marquee-s`. */
+  --animate-marquee-x: marquee-x var(--marquee-s, 30s) linear infinite;
+  --animate-marquee-y: marquee-y var(--marquee-s, 40s) linear infinite;
+  /* The hero's two colour glows wander on their own paths and clocks, so they
+     never move in step. Both start and end at the design position. */
+  --animate-glow-a: glow-a 14s ease-in-out infinite;
+  --animate-glow-b: glow-b 19s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--slide-from, 24px));
+    }
+  }
+  /* Scale, not width — the bar's box never changes while it fills. */
+  @keyframes meter-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  /* The blur is what makes a word arrive rather than blink on. */
+  @keyframes word {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(4px);
+    }
+  }
+  @keyframes wave {
+    0%,
+    100% {
+      transform: scaleY(0.55);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+  /* The band is a third of its track, so it enters and leaves off both ends. */
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.25;
+      transform: translateY(0);
+    }
+    30% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+
+  /* The reveals move `transform`, never `translate`/`scale`/`rotate`: Tailwind
+     v4 writes those three as individual properties, and the browser applies
+     them before `transform`, so a keyframe here composes with a utility like
+     `-translate-x-1/2` instead of clobbering it. */
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(calc(32 * var(--spacing)));
+    }
+  }
+  @keyframes reveal-left {
+    from {
+      opacity: 0;
+      transform: translateX(calc(-36 * var(--spacing)));
+    }
+  }
+  @keyframes reveal-right {
+    from {
+      opacity: 0;
+      transform: translateX(calc(36 * var(--spacing)));
+    }
+  }
+  @keyframes reveal-zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  /* Scales about its own centre, so a bar grows out of the baseline both ways. */
+  @keyframes reveal-bar {
+    from {
+      opacity: 0;
+      transform: scaleY(0.06);
+    }
+  }
+  /* One character of the headline, hinged on its own baseline. `perspective()`
+     is part of the transform rather than a property on the parent, so a
+     character needs nothing around it to stand up. */
+  @keyframes flip {
+    from {
+      opacity: 0;
+      transform: perspective(600px) rotateX(-88deg) translateY(0.24em);
+      filter: blur(5px);
+    }
+    55% {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
+  /* The gradient word arriving. On the pop curve it passes its resting size and
+     settles back, which is what makes it read as landing rather than fading. */
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(0.3em) scale(0.86);
+    }
+  }
+  /* A single light streak crossing the gradient word, clipped to its glyphs.
+     Only the streak's own layer moves; the brand gradient under it holds still.
+     `background-position` is the one property in this file's motion that is not
+     opacity/transform/filter — it cannot reflow, which is what that rule is
+     for, and there is no way to sweep a layer of a clipped background stack
+     with a transform. */
+  @keyframes sheen {
+    from {
+      background-position:
+        240% 0,
+        0 0;
+    }
+    to {
+      background-position:
+        -140% 0,
+        0 0;
+    }
+  }
+  /* Blinks while the line types itself, then goes out and stays out. */
+  @keyframes type-caret {
+    0%,
+    26%,
+    52%,
+    78% {
+      opacity: 1;
+    }
+    13%,
+    39%,
+    65%,
+    91%,
+    100% {
+      opacity: 0;
+    }
+  }
+  /* Runs on a view timeline, so `from` is the moment the layer enters the
+     viewport and `to` the moment it leaves — it never moves on a still page. */
+  @keyframes drift {
+    from {
+      transform: translateY(calc(var(--drift, 40) * var(--spacing)));
+    }
+    to {
+      transform: translateY(calc(var(--drift, 40) * var(--spacing) * -1));
+    }
+  }
+
+  @keyframes kyc-flash {
+    from {
+      opacity: 0.9;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes kyc-scan {
+    0% {
+      transform: translateY(-110%);
+      opacity: 0;
+    }
+    15%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(110%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes confetti {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+    }
+    12% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--dx, 0), var(--dy, 0), 0) scale(1)
+        rotate(var(--spin, 180deg));
+    }
+  }
+  @keyframes marquee-x {
+    to {
+      transform: translateX(calc(-100% / var(--copies, 2)));
+    }
+  }
+  @keyframes marquee-y {
+    to {
+      transform: translateY(calc(-100% / var(--copies, 2)));
+    }
+  }
+  @keyframes glow-a {
+    30% {
+      transform: translate(32%, -24%) scale(1.18);
+    }
+    60% {
+      transform: translate(-10%, 20%) scale(0.9);
+    }
+    80% {
+      transform: translate(18%, 12%) scale(1.08);
+    }
+  }
+  @keyframes glow-b {
+    25% {
+      transform: translate(-26%, 18%) scale(0.92);
+    }
+    55% {
+      transform: translate(-38%, -20%) scale(1.2);
+    }
+    80% {
+      transform: translate(8%, -14%) scale(1.04);
+    }
+  }
+}
+
+/* Recurring gradients. Tailwind has no utility for multi-stop brand gradients. */
+@theme static {
+  --gradient-jumpa-chip: linear-gradient(
+    180deg,
+    var(--color-jumpa-alt-50) 0%,
+    var(--color-jumpa-alt-100) 100%
+  );
+  --gradient-jumpa-avatar: linear-gradient(
+    180deg,
+    var(--color-jumpa-primary-600) 0%,
+    var(--color-jumpa-primary-400) 100%
+  );
+  /* Primary call to action on the light screens. */
+  --gradient-jumpa-cta: linear-gradient(
+    90deg,
+    var(--color-jumpa-primary-500) 0%,
+    var(--color-jumpa-primary-600) 100%
+  );
+  /* Ringed call to action — "Backup Now" on the secure-wallet screen. */
+  --gradient-jumpa-cta-ringed: linear-gradient(
+    0deg,
+    var(--color-jumpa-primary-600) 0%,
+    var(--color-jumpa-primary-400) 100%
+  );
+  /* Home hero — the purple band behind the balance. */
+  --gradient-jumpa-hero: linear-gradient(
+    180deg,
+    var(--color-jumpa-primary-600) 0%,
+    var(--color-jumpa-primary-700) 100%
+  );
+  /* Header of a settled-transaction receipt in the chat. */
+  --gradient-jumpa-receipt: linear-gradient(
+    135deg,
+    var(--color-jumpa-primary-700) 0%,
+    var(--color-jumpa-primary-600) 52%,
+    var(--color-jumpa-primary-500) 100%
+  );
+  /* Corner bloom on that header. White, not lime — lime over purple goes muddy
+     rose, and the check badge is where the accent belongs. */
+  --gradient-jumpa-receipt-glow: radial-gradient(
+    120% 108% at 100% 0%,
+    color-mix(in srgb, var(--color-jumpa-white) 26%, transparent) 0%,
+    transparent 64%
+  );
+  /* Chat button beside the bottom nav. */
+  --gradient-jumpa-nav-chat: linear-gradient(
+    180deg,
+    var(--color-jumpa-primary-500) 0%,
+    var(--color-jumpa-primary-700) 100%
+  );
+  /* Fade the chat transcript scrolls under, behind the header. */
+  --gradient-jumpa-chat-fade: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-jumpa-white) 35%, transparent) 0%,
+    color-mix(in srgb, var(--color-jumpa-white) 1%, transparent) 72.57%
+  );
+  /* Ramps the fade's blur out with it — a uniform blur cuts a hard line across
+     whatever text sits on the band's bottom edge. */
+  --gradient-jumpa-chat-fade-mask: linear-gradient(
+    180deg,
+    rgb(0 0 0) 0%,
+    rgb(0 0 0) 45%,
+    transparent 100%
+  );
+  /* Promotion cards under "Your Assets". */
+  --gradient-jumpa-promo-lime: linear-gradient(
+    90.96deg,
+    var(--color-jumpa-alt-400) 49.805%,
+    var(--color-jumpa-alt-500) 96.105%
+  );
+  --gradient-jumpa-promo-purple: linear-gradient(
+    44.17deg,
+    var(--color-jumpa-primary-400) 3.145%,
+    var(--color-jumpa-primary-600) 45.779%
+  );
+
+  /* Landing page. */
+  /* Gradient headings, the install card and the footer. */
+  --gradient-jumpa-landing: linear-gradient(
+    180deg,
+    var(--color-jumpa-primary-600) 0%,
+    var(--color-jumpa-primary-400) 100%
+  );
+  /* CTA band: a violet bloom rising from below the frame into white. */
+  --gradient-jumpa-cta-band: radial-gradient(
+    138.6% 138.6% at 49.51% 138.6%,
+    var(--color-jumpa-primary-600) 0%,
+    var(--color-jumpa-white) 63.544%
+  );
+  /* Multiplied over the bloom so the top of the band stays clean white. */
+  --gradient-jumpa-cta-band-fade: linear-gradient(
+    180deg,
+    var(--color-jumpa-white) 79.167%,
+    var(--color-jumpa-primary-400) 109.8%
+  );
+  --gradient-jumpa-cta-band-mobile: linear-gradient(
+    180deg,
+    var(--color-jumpa-white) 0%,
+    var(--color-jumpa-primary-100) 50%,
+    var(--color-jumpa-primary-650) 100%
+  );
+  /* "Secure account access" card; phones move the centre down a touch. */
+  --gradient-jumpa-security-card: radial-gradient(
+    47.05% 47.05% at 50% 50%,
+    var(--color-jumpa-surface-glow) 0%,
+    var(--color-jumpa-surface-dim) 63.462%,
+    var(--color-jumpa-surface) 100%
+  );
+  --gradient-jumpa-security-card-mobile: radial-gradient(
+    43.37% 43.37% at 50% 53.66%,
+    var(--color-jumpa-surface-glow) 0%,
+    var(--color-jumpa-surface-dim) 63.462%,
+    var(--color-jumpa-surface) 100%
+  );
+}
+
+/*
+ * Landing page — design-frame scaling.
+ *
+ * The marketing page reproduces the Figma frames (393 on phones, 1440 on
+ * desktop) at any width by scaling one unit rather than reflowing. `frame-N`
+ * makes an element a size container and sets `--spacing` on its children to
+ * 1/N of its width, so every spacing utility (`w-100`, `p-30`, `gap-8`, `top-40`)
+ * and the `*-u-*` helpers below read as design px of that frame; `frame-N/M`
+ * caps the unit so the composition never renders wider than M px. Frames nest:
+ * a card can be `frame-507` inside the page's `frame-1440`, and its children
+ * then use the card's own numbers.
+ *
+ * Two rules keep it honest: a frame element carries no border or padding
+ * (100cqw is the content box), and nothing inside a frame sets
+ * `container-type` for any other reason — `cqw` resolves against the nearest
+ * container of the element using it.
+ */
+@utility frame-* {
+  container-type: inline-size;
+  & > * {
+    --spacing: calc(100cqw / --value(number));
+  }
+  & > * {
+    --spacing: calc(min(100cqw, --modifier(number) * 1px) / --value(number));
+  }
+}
+
+/* Type, radius, stroke and blur in frame units. `text-u-24/32` is 24 over 32. */
+@utility text-u-* {
+  font-size: calc(--value(number) * var(--spacing));
+  line-height: calc(--modifier(number) * var(--spacing));
+}
+/* Figma tracks in px, so it scales with the frame too: `-tracking-u-0.5`.
+   Like every `--value(number)` here, only multiples of 0.25 generate CSS. */
+@utility tracking-u-* {
+  letter-spacing: calc(--value(number) * var(--spacing));
+}
+@utility -tracking-u-* {
+  letter-spacing: calc(--value(number) * -1 * var(--spacing));
+}
+@utility rounded-u-* {
+  border-radius: calc(--value(number) * var(--spacing));
+}
+@utility rounded-t-u-* {
+  border-top-left-radius: calc(--value(number) * var(--spacing));
+  border-top-right-radius: calc(--value(number) * var(--spacing));
+}
+@utility border-u-* {
+  border-width: calc(--value(number) * var(--spacing));
+}
+@utility backdrop-blur-u-* {
+  backdrop-filter: blur(calc(--value(number) * var(--spacing)));
+}
+/* Layer blur on the decorative glows. Figma's radius is CSS's 1:1. */
+@utility blur-u-* {
+  filter: blur(calc(--value(number) * var(--spacing)));
+}
+
+/* The softening on anything marked Soon (`blur-soon`). */
+@theme static {
+  --blur-soon: 0.4px;
+}
+/* A lighter Soon blur for a whole subtree, so muted labels stay readable. */
+@utility soon-blur-light {
+  --blur-soon: 0.2px;
+}
+
+/* Shadows in frame units. The glossy orbs all cast `0 N 2N`; the panels cast
+   `0 N N`. The modifier is the alpha in percent: `shadow-u-73.25/30`. */
+@utility shadow-u-* {
+  box-shadow: 0 calc(--value(number) * var(--spacing))
+    calc(--value(number) * 2 * var(--spacing))
+    rgb(0 0 0 / calc(--modifier(number) * 1%));
+}
+@utility shadow-ue-* {
+  box-shadow: 0 calc(--value(number) * var(--spacing))
+    calc(--value(number) * var(--spacing))
+    rgb(0 0 0 / calc(--modifier(number) * 1%));
+}
+/* The white inner glow on every purple pill button. */
+@utility inset-shadow-u-* {
+  box-shadow: inset 0 0 calc(--value(number) * var(--spacing))
+    var(--color-jumpa-white);
+}
+/* The purple "Join Private Beta" pill. Every size in the design keeps the same
+   proportions (padding = font size, line 1.125, glow 0.5125), so one font-size
+   class sizes the whole pill: `pill-u-16` is the nav's, `pill-u-23.5` the
+   feature panel's. */
+@utility pill-u-* {
+  /* `--pill-fs` overrides the frame value where a pill has to hold a real px
+     size — the nav's, which the 1440 frame renders at 8.5px around 768. */
+  font-size: var(--pill-fs, calc(--value(number) * var(--spacing)));
+  line-height: 1.125em;
+  padding: 1em;
+  box-shadow: inset 0 0 0.5125em var(--color-jumpa-white);
+}
+/* Drop shadow in frame units, tinted by Tailwind's shadow colour:
+   `shadow-lift-u-12/16 shadow-jumpa-primary-600/7` is y 12, blur 16. */
+@utility shadow-lift-u-* {
+  --tw-shadow: 0 calc(--value(number) * var(--spacing))
+    calc(--modifier(number) * var(--spacing))
+    var(--tw-shadow-color, transparent);
+  /* Composed like Tailwind's own shadow, so `inset-ring` still shows. */
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+}
+/* One-off shadows the design draws once each. */
+@utility shadow-landing-form {
+  box-shadow: 0 calc(20 * var(--spacing)) calc(100 * var(--spacing))
+    rgb(0 0 0 / 0.1);
+}
+@utility shadow-landing-mock {
+  box-shadow: 0 calc(40 * var(--spacing)) calc(50 * var(--spacing))
+    rgb(0 0 0 / 0.25);
+}
+@utility shadow-landing-pin {
+  box-shadow: 0 calc(20 * var(--spacing)) calc(20 * var(--spacing))
+    color-mix(in srgb, var(--color-jumpa-lavender-300) 50%, transparent);
+}
+@utility shadow-landing-quote {
+  box-shadow: 0 calc(4 * var(--spacing)) calc(4 * var(--spacing))
+    var(--color-jumpa-neutral-50);
+}
+@utility shadow-landing-quote-mobile {
+  box-shadow: 0 calc(4 * var(--spacing)) calc(4 * var(--spacing))
+    var(--color-jumpa-primary-50);
+}
+@utility shadow-landing-disc {
+  box-shadow: 0 0 calc(37.5 * var(--spacing)) rgb(0 0 0 / 0.5);
+}
+/* Figma's Glass effect on the CTA's message pills, which its CSS export drops:
+   a frosted fill shaded from the top-left, inside a hairline white rim. Read
+   off a 3x render of the frame. */
+@utility glass-landing-pill {
+  background-image: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-jumpa-ink) 4%, transparent),
+    color-mix(in srgb, var(--color-jumpa-white) 22%, transparent)
+  );
+  box-shadow: inset 0 0 0 calc(0.75 * var(--spacing))
+    color-mix(in srgb, var(--color-jumpa-white) 90%, transparent);
+  backdrop-filter: blur(calc(4 * var(--spacing)));
+}
+/* Figma's Glass effect on a Home shortcut disc, which its CSS export drops:
+   shaded top-left to white, inside a hairline rim. Read off the frame's render. */
+@utility glass-jumpa-disc {
+  background-image: linear-gradient(
+    to bottom right,
+    color-mix(in srgb, var(--color-jumpa-black) 7.5%, var(--color-jumpa-white)),
+    var(--color-jumpa-white) 72%
+  );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--color-jumpa-white) 70%, transparent);
+}
+@utility inset-shadow-landing-row {
+  box-shadow: inset 0 0 calc(14.75 * var(--spacing))
+    calc(12.25 * var(--spacing)) rgb(255 255 255 / 0.25);
+}
+/* Dashed dividers, drawn in `currentColor`: the value is the dash length, and
+   the gap matches it. `dashed-rule-8` is the Why Jumpa panel's, `-2.25` the
+   review sheet's. */
+@utility dashed-rule-* {
+  background-image: repeating-linear-gradient(
+    to right,
+    currentColor 0 calc(--value(number) * var(--spacing)),
+    transparent calc(--value(number) * var(--spacing))
+      calc(--value(number) * 2 * var(--spacing))
+  );
+}
+
+@layer base {
+  html {
+    /* Prevent iOS text auto-inflation in landscape. */
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-jumpa-white);
+    color: var(--color-jumpa-black);
+    font-family: var(--font-sans);
+    /* Contextual alternates can turn "0x82" into "0×82" — wrong for every address. */
+    font-feature-settings: "calt" 0;
+    /* Disable the double-tap-to-zoom delay on touch targets. */
+    touch-action: manipulation;
+  }
+
+  /* The app is a full-bleed mobile surface; page-level scroll is opt-in. */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* The canvas behind the page — what a rubber-band overscroll exposes. `body`
+     is black to frame the column on desktop, and without this that black is
+     what you see when you pull. */
+  html {
+    background-color: var(--color-jumpa-white);
+  }
+
+  /* No native overscroll on any platform. iOS has no pull-to-refresh at all —
+     it rubber-bands the document and exposes the canvas behind it, which is the
+     black band testers saw. `PullToRefresh` draws the gesture in-app instead, so
+     it looks the same on both. */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  /* Tailwind v4's preflight leaves buttons on the browser default `cursor: default`.
+     Restore the pointer once here rather than per component; anything that wants
+     `disabled:cursor-not-allowed` still gets it, since disabled is excluded. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  /* One switch for every animation in the app. Anything added later is covered
+     automatically, so no component needs its own reduced-motion branch. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* A band that cannot sweep reads as stuck — fill the track instead. */
+    .progress-band {
+      width: 100% !important;
+      transform: none !important;
+    }
+
+    /* A spinner that cannot turn reads as stuck — close the ring instead.
+       The dash comes from an SVG attribute, so no `!important` is needed. */
+    .spinner-arc {
+      stroke-dasharray: none;
+    }
+
+    /* A reveal that cannot play must not leave its section blank, so nothing
+       waits its turn — the page reads as it does at rest, all the way down. */
+    [data-reveal-wait] {
+      opacity: 1 !important;
+    }
+
+    /* A scroll-linked drift has no duration to shorten; end it outright, or the
+       artwork settles one travel away from the composition the design draws. */
+    .drift {
+      animation: none !important;
+    }
+
+    /* A caret that cannot blink is just a bar through the headline. */
+    .type-caret {
+      opacity: 0 !important;
+    }
+  }
+
+  /* Same reasoning for print: a page printed mid-scroll must not come out with
+     everything below the fold missing. */
+  @media print {
+    [data-reveal-wait] {
+      opacity: 1 !important;
+    }
+    .type-caret {
+      opacity: 0 !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Respects the iOS home-indicator / notch insets. */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Stagger: set `--i` to the item's index and the delay follows from it. */
+  .stagger {
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  /* Same, tightened to a word cadence. Each word's 460ms fade overlaps the next
+     by a wide margin, so the sentence reads as one sweep, not as ticking words. */
+  .stagger-word {
+    animation-delay: calc(var(--i, 0) * 26ms);
+  }
+  /* Waveform bars. Negative, so every bar is already mid-cycle on the first
+     frame — the row reads as a travelling wave rather than starting flat. */
+  .stagger-bar {
+    animation-delay: calc(var(--i, 0) * -80ms);
+  }
+
+  /*
+   * Landing scroll reveals. `RevealObserver` collects every `.reveal*` element,
+   * hides the ones still below the fold before paint, and reveals each on the
+   * way in. Nothing is hidden here by default, so with JS off — and for a
+   * crawler — the page renders exactly as it does at rest.
+   *
+   * Markers are classes, not data attributes, so they travel through the
+   * `className` prop the landing components already take. The stagger is built
+   * in rather than borrowed from `.stagger`, which is one class and would lose
+   * to these two-part selectors: set `--i` per sibling, `--step` to retime a run.
+   */
+  [data-reveal-wait] {
+    opacity: 0;
+  }
+  .reveal[data-reveal-in] {
+    animation: var(--animate-reveal);
+  }
+  .reveal-left[data-reveal-in] {
+    animation: var(--animate-reveal-left);
+  }
+  .reveal-right[data-reveal-in] {
+    animation: var(--animate-reveal-right);
+  }
+  .reveal-zoom[data-reveal-in] {
+    animation: var(--animate-reveal-zoom);
+  }
+  .reveal-bar[data-reveal-in] {
+    animation: var(--animate-reveal-bar);
+  }
+  /* Last, because each shorthand above resets the delay to zero. */
+  .reveal[data-reveal-in],
+  .reveal-left[data-reveal-in],
+  .reveal-right[data-reveal-in],
+  .reveal-zoom[data-reveal-in],
+  .reveal-bar[data-reveal-in] {
+    animation-delay: calc(var(--i, 0) * var(--step, 80ms));
+  }
+
+  /*
+   * The hero headline's entrance. `--i` is a character's place in the line and
+   * the delay follows from it, the same idiom as `.stagger` but at a typing
+   * cadence: fast enough that the line reads as one sweep, slow enough to watch
+   * each character land. Retime a run with `--type-step`.
+   */
+  .flip-char {
+    animation: var(--animate-flip);
+    animation-delay: calc(var(--i, 0) * var(--type-step, 34ms));
+    transform-origin: 50% 85%;
+  }
+  .type-caret {
+    animation: var(--animate-type-caret);
+  }
+  /*
+   * The gradient word, which has to animate as ONE unit: `background-clip: text`
+   * does not paint through a child carrying its own opacity, so a split
+   * gradient phrase renders blank. The sheen is a second layer on the same
+   * background stack, clipped to the glyphs exactly as the brand gradient is,
+   * and starts a beat after the word lands.
+   */
+  .headline-accent {
+    background-image:
+      linear-gradient(
+        100deg,
+        transparent 40%,
+        color-mix(in srgb, var(--color-jumpa-white) 80%, transparent) 50%,
+        transparent 60%
+      ),
+      var(--gradient-jumpa-landing);
+    background-size:
+      220% 100%,
+      100% 100%;
+    /* The streak is wider than the box, so a positive percentage parks it off
+       the left and a negative one off the right — it crosses left to right. */
+    background-position:
+      240% 0,
+      0 0;
+    background-clip: text;
+    color: transparent;
+    animation: var(--animate-land), var(--animate-sheen);
+    animation-delay:
+      calc(var(--i, 0) * var(--type-step, 34ms)),
+      calc(var(--i, 0) * var(--type-step, 34ms) + 320ms);
+  }
+
+  /*
+   * Decorative artwork, drifting against the scroll. The timeline is the
+   * element's own pass through the viewport, so nothing loops and nothing moves
+   * while the page is still. Firefox has no `view()` yet and keeps the design's
+   * static composition, which is what shipped before this.
+   */
+  @supports (animation-timeline: view()) {
+    .drift {
+      animation: var(--animate-drift);
+      animation-duration: auto;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+
+  /* Press feedback. Use instead of `transition-colors` on anything that also
+     carries an `active:scale-*`, so the press eases in and out like the colour
+     does rather than snapping. */
+  .tap {
+    transition:
+      transform 220ms var(--ease-jumpa),
+      opacity 220ms var(--ease-jumpa),
+      color 220ms var(--ease-jumpa),
+      background-color 220ms var(--ease-jumpa),
+      border-color 220ms var(--ease-jumpa);
+  }
+
+  /* Chat card divider. Figma's 2-2 dash, which `border-dashed` can't do at 1px. */
+  .rule-dashed {
+    background-image: repeating-linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-jumpa-black) 5%, transparent) 0 2px,
+      transparent 2px 4px
+    );
+  }
+}
