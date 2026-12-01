@@ -46,13 +46,32 @@ export interface SavingsSnapshot {
   vaultExplorer?: string;
 }
 
+/** A recurring save the agent drafts; nothing runs until the saver signs it. */
+export interface ScheduleProposal {
+  amountQor: string;
+  everySeconds: number;
+  /** "every day", "every 6 hours". */
+  every: string;
+}
+
+/** A signed schedule as the browser sees it. */
+export interface ScheduleStatus extends ScheduleProposal {
+  active: boolean;
+  nextAt: string;
+  runs: number;
+  /** sha256 of the hybrid-signed instruction. */
+  instructionHash: string;
+  pausedReason?: string;
+}
+
 export type ChatItem =
   | { kind: "text"; text: string; reveal?: boolean }
   | { kind: "attachments"; items: ChatAttachment[]; transcript?: string }
   | { kind: "rule"; proposal: RuleProposal; linked?: LinkedRule }
   | { kind: "action"; result: ActionResult }
   | { kind: "savings"; snapshot: SavingsSnapshot }
-  | { kind: "activity"; entries: ActivityLog[] };
+  | { kind: "activity"; entries: ActivityLog[] }
+  | { kind: "schedule"; proposal: ScheduleProposal; started?: ScheduleStatus };
 
 export interface ChatEntry {
   id: string;

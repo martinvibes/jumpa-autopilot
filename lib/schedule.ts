@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { MessageSignature } from "@qorechain/qoresign";
 import { saveNow } from "@/lib/autopilot";
-import type { ActionResult } from "@/lib/chat";
+import type { ActionResult, ScheduleStatus } from "@/lib/chat";
 import { mandateHash, signAsSaver, verifySaverSigned } from "@/lib/mandate";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
 import { CHAIN_ID, formatQor, parseQor } from "@/lib/qorechain/network";
@@ -30,6 +30,20 @@ export interface Schedule {
   pausedReason?: string;
   /** The saver's hybrid-signed instruction, re-verified against the chain before every run. */
   instruction: { text: string; signature: MessageSignature; hash: string };
+}
+
+/** What the browser needs, without the signature bytes. */
+export function scheduleStatus(s: Schedule): ScheduleStatus {
+  return {
+    amountQor: s.amountQor,
+    everySeconds: s.everySeconds,
+    every: describeEvery(s.everySeconds),
+    active: s.active,
+    nextAt: s.nextAt,
+    runs: s.runs,
+    instructionHash: s.instruction.hash,
+    pausedReason: s.pausedReason,
+  };
 }
 
 export async function readSchedule(): Promise<Schedule | null> {

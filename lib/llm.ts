@@ -11,7 +11,15 @@ import {
   type ChatTurn,
   plainReason,
 } from "@/lib/chat";
-import { explorerAddress, explorerTx } from "@/lib/qorechain/network";
+import { explorerAddress, explorerTx, parseQor } from "@/lib/qorechain/network";
+import {
+  describeEvery,
+  MAX_EVERY_SECONDS,
+  MIN_EVERY_SECONDS,
+  readSchedule,
+  scheduleStatus,
+  stopSchedule,
+} from "@/lib/schedule";
 import { readState } from "@/lib/state";
 
 const SYSTEM = `You are Jumpa Autopilot, the savings agent inside Jumpa, a chat-first wallet.
@@ -25,8 +33,11 @@ What you can do
 - withdraw_savings: take QOR out of the vault. The agent key may only call deposit(), so the
   chain will refuse; still make the call so the refusal is on record, and tell them withdrawals
   come from their own wallet.
-- show_savings: vault and wallet balances. show_rule: the rule the chain enforces now.
+- show_savings: vault and wallet balances. show_rule: the rule the chain enforces now, and any schedule.
   show_activity: what you did recently, allowed and refused.
+- propose_schedule: draft a recurring save ("save 0.5 QOR every day"). It runs on its own only after the
+  saver taps **Sign & start**; every run is still checked by the chain against the signed rule.
+  Use minutes only if the saver asks for them. stop_schedule: stop it right away.
 
 Ground rules
 - Never decide yourself whether something is allowed and never shrink an amount: make the call
@@ -129,9 +140,49 @@ const TOOLS = [
       parameters: { type: "object", properties: {} },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "propose_schedule",
+      description:
+        "Draft a recurring save the agent runs on its own once the saver signs it.",
+      parameters: {
+        type: "object",
+        properties: {
+          amount_qor: {
+            type: "string",
+            description: 'Amount for each run, e.g. "0.5"',
+          },
+          every_unit: {
+            type: "string",
+            enum: ["minute", "hour", "day", "week"],
+          },
+          every_count: {
+            type: "number",
+            description: "How many units between runs, default 1",
+          },
+        },
+        required: ["amount_qor", "every_unit"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "stop_schedule",
+      description: "Stop the recurring save immediately.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
   // Slot: revoke_agent (kill switch), once lib/autopilot exposes the revoke.
-  // Slot: schedule_saves and stop_schedule, once lib/schedule lands.
 ] as const;
+
+const UNIT_SECONDS: Record<string, number> = {
+  minute: 60,
+  hour: 3_600,
+  day: 86_400,
+  week: 604_800,
+};
 
 interface ToolCall {
   id: string;
@@ -213,12 +264,16 @@ async function runTool(
         return { card: { kind: "savings", snapshot }, result: snapshot };
       }
       case "show_rule": {
-        const { rule } = await savingsSnapshot();
-        if (!rule) return { result: { linked: false } };
+        const [{ rule }, schedule] = await Promise.all([
+          savingsSnapshot(),
+          readSchedule(),
+        ]);
+        const scheduled = schedule ? scheduleStatus(schedule) : null;
+        if (!rule) return { result: { linked: false, schedule: scheduled } };
         const linked = { ...rule, explorer: explorerTx(rule.linkTx) };
         return {
           card: { kind: "rule", proposal: linked, linked },
-          result: { linked: true, rule: linked },
+          result: { linked: true, rule: linked, schedule: scheduled },
         };
       }
       case "show_activity": {
@@ -229,7 +284,49 @@ async function runTool(
           result: { recent: entries, total: activity.length },
         };
       }
-      // Slot: case "revoke_agent", case "schedule_saves", case "stop_schedule".
+      case "propose_schedule": {
+        const seconds =
+          UNIT_SECONDS[String(args.every_unit)] *
+          Math.max(1, Math.round(Number(args.every_count ?? 1)));
+        if (!(seconds >= MIN_EVERY_SECONDS && seconds <= MAX_EVERY_SECONDS))
+          return {
+            result: { error: "Pick between every minute and every week" },
+          };
+        const amount = String(args.amount_qor);
+        if (parseQor(amount) <= 0n)
+          return { result: { error: "The amount must be above zero" } };
+        const { rule } = await savingsSnapshot();
+        if (!rule)
+          return { result: { error: "No signed rule yet: propose one first" } };
+        if (parseQor(amount) > parseQor(rule.perSaveCapQor))
+          return {
+            result: {
+              error: `${amount} QOR is over the ${rule.perSaveCapQor} QOR per-save cap, so the chain would refuse every run`,
+            },
+          };
+        const proposal = {
+          amountQor: amount,
+          everySeconds: seconds,
+          every: describeEvery(seconds),
+        };
+        return {
+          card: { kind: "schedule", proposal },
+          result: {
+            drafted: proposal,
+            dailyCapQor: rule.dailyCapQor,
+            status: "waiting for the saver to tap Sign & start",
+          },
+        };
+      }
+      case "stop_schedule": {
+        const stopped = await stopSchedule("Stopped by you");
+        return {
+          result: stopped
+            ? { stopped: true, runs: stopped.runs }
+            : { stopped: false, note: "There was no schedule" },
+        };
+      }
+      // Slot: case "revoke_agent".
     }
     return { result: { error: "Unknown tool" } };
   } catch (err) {

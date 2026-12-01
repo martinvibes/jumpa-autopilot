@@ -13,6 +13,7 @@ import {
 import { Transcript } from "@/components/chat/transcript";
 import { TypingIndicator } from "@/components/chat/typing-indicator";
 import { BadgePercentIcon } from "@/components/ui/icons/badge-percent";
+import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { LockIcon } from "@/components/ui/icons/lock";
 import { MoneyBillIcon } from "@/components/ui/icons/money-bill";
 import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
@@ -23,6 +24,8 @@ import type {
   ChatTurn,
   LinkedRule,
   RuleProposal,
+  ScheduleProposal,
+  ScheduleStatus,
 } from "@/lib/chat";
 import {
   type ChatAttachment,
@@ -35,6 +38,7 @@ import { AutopilotHeader } from "./autopilot-header";
 import { DeepLinkPrompt } from "./deep-link-prompt";
 import { RuleCard } from "./rule-card";
 import { SavingsCard } from "./savings-card";
+import { ScheduleCard } from "./schedule-card";
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -44,6 +48,11 @@ const SUGGESTIONS: Suggestion[] = [
       "Save 0.5 QOR at a time for me, never more than 1 QOR per save, for a week",
   },
   { label: "Save 0.5 QOR now", Icon: WalletPlusIcon },
+  {
+    label: "Save every day",
+    Icon: CalendarDaysIcon,
+    prompt: "Save 0.5 QOR for me every day",
+  },
   { label: "Show my savings", Icon: MoneyBillIcon },
   {
     label: "What did you do?",
@@ -199,6 +208,47 @@ export function AutopilotChat() {
     }
   };
 
+  const markStarted = (entryId: string, started: ScheduleStatus) =>
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id !== entryId
+          ? entry
+          : {
+              ...entry,
+              items: entry.items.map((item) =>
+                item.kind === "schedule" ? { ...item, started } : item,
+              ),
+            },
+      ),
+    );
+
+  const startSchedule = async (entryId: string, proposal: ScheduleProposal) => {
+    setSigning(entryId);
+    try {
+      const { schedule } = await post<{ schedule: ScheduleStatus }>(
+        "/api/schedule",
+        { amountQor: proposal.amountQor, everySeconds: proposal.everySeconds },
+      );
+      markStarted(entryId, schedule);
+      addAgent([
+        {
+          kind: "text",
+          reveal: true,
+          text: `**Signed and running.** I'll save **${schedule.amountQor} QOR** ${schedule.every}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **stop saving** any time`,
+        },
+      ]);
+    } catch (err) {
+      addAgent([
+        {
+          kind: "text",
+          text: err instanceof Error ? err.message : "Signing failed",
+        },
+      ]);
+    } finally {
+      setSigning(null);
+    }
+  };
+
   const cancel = (entryId: string) => {
     setDismissed((prev) => new Set(prev).add(entryId));
     addAgent([{ kind: "text", text: "No problem, **nothing was signed**." }]);
@@ -251,6 +301,17 @@ export function AutopilotChat() {
                     return <SavingsCard snapshot={item.snapshot} />;
                   case "activity":
                     return <ActivityCard entries={item.entries} />;
+                  case "schedule":
+                    return (
+                      <ScheduleCard
+                        proposal={item.proposal}
+                        started={item.started}
+                        busy={signing === entryId}
+                        closed={dismissed.has(entryId)}
+                        onSign={() => startSchedule(entryId, item.proposal)}
+                        onCancel={() => cancel(entryId)}
+                      />
+                    );
                 }
               }}
             />
