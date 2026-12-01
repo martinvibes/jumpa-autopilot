@@ -67,6 +67,33 @@ sequenceDiagram
 The agent key never holds funds. It signs a domain-separated digest; a separate relayer account
 submits it and pays the fee; the chain spends from the saver's account only if the rule allows it.
 
+## Live on testnet
+
+Every address and transaction below is on `qorechain-diana` and opens in the
+[QoreChain explorer](https://explore.qore.network/?network=testnet).
+
+| Role | Address |
+| --- | --- |
+| Saver (owner of the rule) | [`qor1e6rjusv7vjjedhp032ys2yujz5d855m505hjuj`](https://explore.qore.network/address/qor1e6rjusv7vjjedhp032ys2yujz5d855m505hjuj?network=testnet) (EVM `0xcE872e419E64a596dC2F8a89051392151a7A5374`) |
+| Relayer (pays fees, hybrid-signed) | [`qor17ms2zu6fysv2d23wgwz8hmhttzdrlw6u89uqye`](https://explore.qore.network/address/qor17ms2zu6fysv2d23wgwz8hmhttzdrlw6u89uqye?network=testnet) |
+| Agent key (linked authenticator, holds nothing) | `0x2276f289f93F9b9a5ce960E5769aA363d8C14aE0` |
+| Savings vault (`JumpaSavingsVault`) | [`0x5d89abd977788e25144b43e88c879581dd0c1e2a`](https://explore.qore.network/address/0x5d89abd977788e25144b43e88c879581dd0c1e2a?network=testnet) |
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Relayer funds the saver (hybrid-signed) | ok | [`E668B034…2A8CBF6C`](https://explore.qore.network/tx/E668B034D00AFB5813C7C1C5B8C6F8444660FA4A74A1E0168C8E5DD52A8CBF6C?network=testnet) |
+| Saver registers its ML-DSA-87 key | ok | [`E0B6ABFF…DDA91952`](https://explore.qore.network/tx/E0B6ABFF5BAB8C4DDA5985B785F4112BF3B2892D72AD155C8C6BA4ECDDA91952?network=testnet) |
+| Vault deploy inside a one-tx EVM window | ok | window [`C4C9B0B9…D90C373C`](https://explore.qore.network/tx/C4C9B0B9FED0E4AF80E2B7E34AC990208A63F47596CAAC9C87F2756DD90C373C?network=testnet), deploy [`0x4561093b…32187973`](https://explore.qore.network/tx/0x4561093b5028e4ad591c11ce2d112b754ab812aeb48ea26e36c4aafb32187973?network=testnet) |
+| Saver top-up through a window scoped to the vault | ok | window [`AD44985D…6A50C0C7`](https://explore.qore.network/tx/AD44985D4FB19305CC943F90EBC5A1403736B8751ADCED7E6666A6CD6A50C0C7?network=testnet), deposit [`0xa82be705…689979e8`](https://explore.qore.network/tx/0xa82be70558cae58b0586b2c1c8906c96d430927dfca6f689e2418c3c689979e8?network=testnet) |
+| Signed mandate + agent linked with spending rule | ok | [`EB114B48…94DAC4D1`](https://explore.qore.network/tx/EB114B484379BABAA0D0106FD15B23CD915F927234F26E11D66B59E094DAC4D1?network=testnet) |
+| Agent saves 0.5 QOR | **allowed** | [`00DA940A…1E7852DD`](https://explore.qore.network/tx/00DA940AD071FB09BFB26A5645AA584E2DB5BF9F25CF033C013F2BD71E7852DD?network=testnet) |
+| Agent tries 2 QOR (cap is 1 per save) | **refused by chain**: `per-tx limit 1000000uqor exceeded (attempted 2000000)` | [`7F60E9E7…FDA0A421`](https://explore.qore.network/tx/7F60E9E77BBC1C3694B4DAF23E31728635F37252F515CC4AB533A57DFDA0A421?network=testnet) |
+| Agent tries `vault.withdraw()` | **refused by chain**: call not in `allowed_evm_calls` | [`A7C2A8F8…4D58C432`](https://explore.qore.network/tx/A7C2A8F8AB4BE4E8210E8D74404A26C84D0C50DBFAC446D65CC0C32C4D58C432?network=testnet) |
+
+The rule linked above: 0.5 QOR per save suggested, **1 QOR per-save cap**, **3 QOR daily cap**,
+only `deposit()` on the vault, expiring 7 days after signing. Mandate hash
+`0xe1b13551bd7ec0843b4cf9ca0c926a178cb7ab7a3d5be1787176cdb1614dc624` is in the link tx memo.
+
 ## Try it
 
 Requirements: Node 22+, a DeepSeek API key, and testnet QOR from the QoreChain Dashboard faucet.
