@@ -9,6 +9,13 @@ export const EVM_RPC =
   process.env.QORE_EVM_RPC_URL ?? "https://evm-testnet.qore.host";
 export const DENOM = "uqor";
 
+// Public explorer; the query string pins it to testnet for every visitor.
+export const EXPLORER = "https://explore.qore.network";
+export const explorerTx = (hash: string) =>
+  `${EXPLORER}/tx/${hash}?network=testnet`;
+export const explorerAddress = (address: string) =>
+  `${EXPLORER}/address/${address}?network=testnet`;
+
 // 1 QOR = 10^6 uqor on the native lane and 10^18 wei on the EVM lane.
 export const WEI_PER_UQOR = 10n ** 12n;
 export const UQOR_PER_QOR = 1_000_000n;

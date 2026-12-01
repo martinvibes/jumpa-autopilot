@@ -1,5 +1,6 @@
-import { AutopilotChat } from "@/components/autopilot/autopilot-chat";
+import { redirect } from "next/navigation";
 
-export default function Home() {
-  return <AutopilotChat />;
+// Temporary until the landing page lands.
+export default function Root() {
+  redirect("/home");
 }
