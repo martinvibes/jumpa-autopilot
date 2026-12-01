@@ -1,0 +1,43 @@
+import {
+  CardRow,
+  CardRule,
+  CardStatusPill,
+  CardTitle,
+  ChatCard,
+} from "@/components/chat/chat-card";
+import type { ActionResult } from "@/lib/chat";
+import { TxHash } from "./tx-hash";
+
+const TITLE = {
+  save: "Save to vault",
+  withdraw: "Withdraw from vault",
+} as const;
+
+/** One agent attempt and the chain's verdict on it. */
+export function ActionCard({ result }: { result: ActionResult }) {
+  return (
+    <ChatCard>
+      <CardTitle title={TITLE[result.action]}>
+        <CardStatusPill
+          status={
+            result.ok
+              ? { label: "Allowed by chain", tone: "done" }
+              : { label: "Refused by chain", tone: "failed" }
+          }
+        />
+      </CardTitle>
+      <CardRule />
+      {result.amountQor ? (
+        <CardRow label="Amount">{result.amountQor} QOR</CardRow>
+      ) : null}
+      {result.reason ? (
+        <CardRow label="Chain said">{result.reason}</CardRow>
+      ) : null}
+      {result.txHash ? (
+        <CardRow label="Tx">
+          <TxHash hash={result.txHash} />
+        </CardRow>
+      ) : null}
+    </ChatCard>
+  );
+}
