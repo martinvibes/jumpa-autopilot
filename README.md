@@ -32,9 +32,34 @@ Autopilot puts that decision on chain:
 | Target limits | `allowedEvmCalls: ["<vault>/0xd0e30db0"]`, so the agent may only call `deposit()` | same |
 | Duration limits | the agent key's `expiryUnix` | same |
 | Transaction limits | each agent execution carries a per-key nonce the chain checks and consumes, so a signed request runs once; the saver's EVM window caps its own transaction count (`maxTxs`) | same, and [`lib/qorechain/vault.ts`](lib/qorechain/vault.ts) |
-| Authenticated messaging | the saver's mandate is signed with secp256k1 **and** ML-DSA-87 (QoreSign `signMessage`); the agent verifies it against the key registered on chain (`verifyMessageWithChain`) before it links or acts | [`lib/mandate.ts`](lib/mandate.ts) |
+| Authenticated messaging | the saver's mandate and every standing schedule are signed with secp256k1 **and** ML-DSA-87 (QoreSign `signMessage`); the agent verifies them against the key registered on chain (`verifyMessageWithChain`) before it links, and again before every scheduled run | [`lib/mandate.ts`](lib/mandate.ts), [`lib/schedule.ts`](lib/schedule.ts) |
+| Kill switch | `MsgRevokeAuthenticator`, owner-signed: the agent key stops working as soon as the tx lands | [`lib/qorechain/agent.ts`](lib/qorechain/agent.ts) |
 | Scoped EVM window | the saver's own EVM transactions run inside `MsgOpenEVMWindow` grants: one for the vault deploy, one narrowed to the vault address for top-ups | [`lib/qorechain/vault.ts`](lib/qorechain/vault.ts) |
 | Post-quantum signatures | saver and relayer register ML-DSA-87 keys; every later tx they send is hybrid-signed | [`lib/qorechain/owner.ts`](lib/qorechain/owner.ts), [`lib/qorechain/relayer.ts`](lib/qorechain/relayer.ts) |
+
+## What's in the app
+
+Autopilot is built from Jumpa's own screens and components, so it feels like the product it would
+ship inside.
+
+| Screen | What it does |
+| --- | --- |
+| `/` Landing | What Autopilot is, how the chain enforces it, and live testnet proof you can open on the explorer |
+| `/home` Home | Vault balance, the agent's status and today's spend against the daily cap, the running schedule, promo snaps, quick actions (Send, Swap, Naira savings and Cards are marked **Soon**) and recent activity |
+| `/home/chat` Chat | Type, send a **voice note**, or **attach a payslip or statement** and the agent suggests a rule. Replies are short and formatted; every on-chain step shows as a card with its explorer link |
+| `/rules` Rules | The limits that are live on chain, a daily meter, the signed mandate, the schedule, and **Revoke agent** |
+| `/activity` Activity | Every save, refusal and rule change, each with the chain's verdict and a link to the tx |
+| `/profile` Me | The saver's addresses and post-quantum key, the agent and relayer keys, and the network (biometrics, recovery phrase and notifications are marked **Soon**) |
+
+What the agent can do from chat:
+
+- **Draft a rule** from plain words ("save 0.5 at a time, never more than 1, for a week") for you to sign.
+- **Save now**, within the rule. Ask for more and the chain refuses; the agent explains why in plain words.
+- **Save on a schedule** ("save 0.5 QOR every day"). You sign the schedule once; the agent runs it on
+  its own. If a run hits the daily cap it waits for the 00:00 UTC reset; if the rule no longer allows
+  it, it stops and tells you why.
+- **Show** your savings, your rule and what it has done.
+- **Switch itself off** ("revoke the agent"), on chain, in one tap.
 
 ## The flow
 
@@ -89,14 +114,28 @@ Every address and transaction below is on `qorechain-diana` and opens in the
 | Agent saves 0.5 QOR | **allowed** | [`00DA940A…1E7852DD`](https://explore.qore.network/tx/00DA940AD071FB09BFB26A5645AA584E2DB5BF9F25CF033C013F2BD71E7852DD?network=testnet) |
 | Agent tries 2 QOR (cap is 1 per save) | **refused by chain**: `per-tx limit 1000000uqor exceeded (attempted 2000000)` | [`7F60E9E7…FDA0A421`](https://explore.qore.network/tx/7F60E9E77BBC1C3694B4DAF23E31728635F37252F515CC4AB533A57DFDA0A421?network=testnet) |
 | Agent tries `vault.withdraw()` | **refused by chain**: call not in `allowed_evm_calls` | [`A7C2A8F8…4D58C432`](https://explore.qore.network/tx/A7C2A8F8AB4BE4E8210E8D74404A26C84D0C50DBFAC446D65CC0C32C4D58C432?network=testnet) |
+| Saver revokes the agent (kill switch) | ok | [`C001B534…EC84DD5A`](https://explore.qore.network/tx/C001B534E3B8BE88671EDFEE30BFCAE4911E517A86A933D80C8252EDEC84DD5A?network=testnet) |
+| Agent tries to save after the revoke | **refused by chain**: `linked key is unbound or revoked` | [`6913B66B…AE22E1F3`](https://explore.qore.network/tx/6913B66B684F3875804E4C02886E170858BD5383B58C23BBE930B4AFAE22E1F3?network=testnet) |
+| Saver signs a new rule and re-links the agent | ok | [`B4060DE9…33BE0764`](https://explore.qore.network/tx/B4060DE9AF3C49256C52DA03693FD174006B531C12D5A91EAD8EEA9133BE0764?network=testnet) |
+| Scheduled save, run by the agent on its own | **allowed** | [`B95D2622…64F77506`](https://explore.qore.network/tx/B95D26225DE8511108D6BE245B1D750EA0BA31A1697A522206981B3864F77506?network=testnet) |
+| Scheduled save after 3 QOR was already saved that day | **refused by chain**: `daily limit 3000000uqor exceeded: spent 3000000, remaining 0` | [`8F5FB449…FBD20DD1`](https://explore.qore.network/tx/8F5FB4499A66BF6EAB1101601149C87A263A3237B2E5D37E86DB5770FBD20DD1?network=testnet) |
+| Saver raises the daily cap to 5 QOR (rule update) | ok | [`984A4977…134F5AD1`](https://explore.qore.network/tx/984A4977C6700C688F4A7FA37A28C581C769E18C5227FE045E90B8F2134F5AD1?network=testnet) |
+| Agent saves 0.5 QOR under the new rule | **allowed** | [`5A0E8FFE…940D463E`](https://explore.qore.network/tx/5A0E8FFEDA1F7BE67A7AAB298B2E9B979FA9E5E671DA5BB6880F281A940D463E?network=testnet) |
+| Agent tries 2 QOR under the new rule | **refused by chain**: per-save cap still 1 QOR | [`9501CEB0…2AC1E42B`](https://explore.qore.network/tx/9501CEB05C7AEC35BDCBACDA68F0F09FD1B5EDEA94C67CE2A9971B3F2AC1E42B?network=testnet) |
 
 The rule linked above: 0.5 QOR per save suggested, **1 QOR per-save cap**, **3 QOR daily cap**,
 only `deposit()` on the vault, expiring 7 days after signing. Mandate hash
 `0xe1b13551bd7ec0843b4cf9ca0c926a178cb7ab7a3d5be1787176cdb1614dc624` is in the link tx memo.
 
+The rule live now: 0.5 QOR per save suggested, **1 QOR per-save cap**, **5 QOR daily cap**, only
+`deposit()`, agent key expiring 8 Dec 2026. Mandate hash
+`0x057e401a9dc2f11f56c31c01f2508292a186b50d56a0d2e40d0d446f73949c44` is in the update tx memo.
+
 ## Try it
 
-Requirements: Node 22+, a DeepSeek API key, and testnet QOR from the QoreChain Dashboard faucet.
+Requirements: Node 22+, a DeepSeek API key, and testnet QOR from the
+[QoreChain Dashboard faucet](https://dashboard.qorechain.io/faucet). Voice notes and attachments
+also need an OpenRouter key (`OPENROUTER_API_KEY`); without one, typed chat still works.
 
 ```bash
 npm install
@@ -104,7 +143,17 @@ npm run chain:keys      # creates saver, relayer and agent keys in .env.local an
 # claim faucet QOR to the relayer address it prints, add DEEPSEEK_API to .env.local
 npm run chain:setup     # registers PQC keys, funds the saver, deploys the vault (idempotent)
 npm run chain:demo      # scoped top-up, signed mandate, one allowed save, two refused attempts
-npm run dev             # the chat at http://localhost:3000
+npm run dev             # landing at http://localhost:3000, the app at /home, chat at /home/chat
+```
+
+### Scheduled saves
+
+`next dev` and `next start` run a small ticker inside the server process (every 15 s, see
+[`instrumentation.ts`](instrumentation.ts)) that runs any save that is due. On a host without a
+long-lived process, set `AUTOPILOT_SCHEDULER=off` and call the tick route from a cron instead:
+
+```bash
+curl -X POST https://your-host/api/schedule/tick -H "Authorization: Bearer $CRON_SECRET"
 ```
 
 `npm run chain:compile` rebuilds the vault artifact from [`contracts/JumpaSavingsVault.sol`](contracts/JumpaSavingsVault.sol).
@@ -112,18 +161,28 @@ npm run dev             # the chat at http://localhost:3000
 ## Project structure
 
 ```
-app/                     routes only: the chat page and two API routes
-  api/chat/route.ts      one saver message in, agent reply and cards out
-  api/rule/route.ts      "Sign & link": mandate signature, verification, on-chain link
+app/                     routes only
+  page.tsx               landing
+  (app)/                 home, home/chat, rules, activity, profile
+  api/chat               one saver message in, agent reply and cards out
+  api/rule               "Sign & link": mandate signature, verification, on-chain link
+  api/schedule           start, read and stop a signed schedule; tick/ runs due saves
+  api/agent/revoke       the kill switch
+  api/voice, attachments voice transcription and file reading (nothing is stored)
 components/
-  chat/                  chat primitives ported from Jumpa (bubble, composer, dock, cards)
-  autopilot/             rule, action and savings cards, and the chat screen
+  landing/               landing sections; copy in content.ts, testnet proof in proof.ts
+  home/ rules/ activity/ profile/   the app's tabs, built from Jumpa's components
+  chat/                  chat primitives ported from Jumpa (bubble, composer, voice, attachments)
+  autopilot/             the chat screen and its rule, action, savings, schedule and revoke cards
+  ui/                    buttons, sheets, icons
 contracts/               JumpaSavingsVault.sol and its compiled artifact
 lib/
   qorechain/             network, keys, hybrid signers, relayer, agent lane, vault
-  autopilot.ts           approve a rule, save, attempt a withdraw, read savings
-  mandate.ts             mandate text, hybrid signing and on-chain verification
+  autopilot.ts           approve a rule, save, attempt a withdraw, revoke, read savings
+  mandate.ts             hybrid signing and on-chain verification of saver messages
+  schedule.ts            the signed schedule; schedule-runner.ts runs it, ticker.ts wakes it
   llm.ts                 DeepSeek tool loop; the model never decides what is allowed
+  overview.ts            what each tab shows, read from the chain and the local log
   state.ts               local record of the vault, the mandate and agent activity
 scripts/                 key generation, testnet setup, end-to-end demo
 ```
@@ -134,6 +193,9 @@ scripts/                 key generation, testnet setup, end-to-end demo
 - **Demo wallet keys live in `.env.local` on the server.** In Jumpa, keys are generated and kept on the user's device; this repo keeps them server-side so judges can run it in one command.
 - **Target limits apply to contract calls.** `allowedEvmCalls` bounds calls with calldata. A plain value transfer is still bounded by the per-save and daily caps.
 - **The daily cap resets per UTC day**, as the chain defines it.
+- **One saver per deployment.** The demo keeps its record (vault, mandate, schedule, activity) in a
+  local `.data/` folder; the chain stays the source of truth for what the agent may do.
+- **Voice notes and files are read by a model on OpenRouter** to turn them into text. Nothing is stored.
 
 ## Credits
 
@@ -144,7 +206,8 @@ scripts/                 key generation, testnet setup, end-to-end demo
   [`@qorechain/qoresign`](https://www.npmjs.com/package/@qorechain/qoresign): accounts, PQC
   registration, authenticators, spending rules, EVM windows, hybrid message signing.
 - [viem](https://viem.sh) for the EVM lane, [CosmJS](https://github.com/cosmos/cosmjs) for broadcasting.
-- [DeepSeek](https://deepseek.com) for the chat model.
+- [DeepSeek](https://deepseek.com) for the chat model, and [OpenRouter](https://openrouter.ai) for
+  voice transcription and reading attachments.
 - [Geist](https://vercel.com/font) typeface (SIL Open Font License).
 
 ## License
