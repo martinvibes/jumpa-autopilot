@@ -72,7 +72,7 @@ export function SheetPortal({
         aria-modal="true"
         {...drag.panelProps}
         className={cn(
-          "relative max-h-[90dvh] w-full animate-sheet-up overflow-y-auto overscroll-contain rounded-t-[32px] rounded-b-none border-t border-jumpa-black/5 bg-jumpa-white pt-0 shadow-2xl",
+          "relative max-h-[90dvh] w-full animate-sheet-up overflow-y-auto overscroll-contain rounded-t-dock rounded-b-none border-t border-jumpa-black/5 bg-jumpa-white pt-0 shadow-2xl",
           style.panel,
           className,
         )}
@@ -82,7 +82,7 @@ export function SheetPortal({
             top padding, which is what holds the design's spacing exactly. */}
         <div
           {...drag.handleProps}
-          className={`sticky top-0 z-10 flex touch-none cursor-grab justify-center rounded-t-[32px] bg-jumpa-white active:cursor-grabbing ${style.strip}`}
+          className={`sticky top-0 z-10 flex touch-none cursor-grab justify-center rounded-t-dock bg-jumpa-white active:cursor-grabbing ${style.strip}`}
         >
           <span
             aria-hidden="true"

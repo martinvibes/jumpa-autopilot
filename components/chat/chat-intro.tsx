@@ -17,7 +17,7 @@ export function ChatIntro({
     <div className="flex flex-col px-4.5 pt-[67px]">
       <AgentAvatar />
 
-      <h1 className="mt-10 text-[38px] leading-10 font-medium text-jumpa-black">
+      <h1 className="mt-10 text-intro leading-10 font-medium text-jumpa-black">
         {title}
       </h1>
       {hint ? (

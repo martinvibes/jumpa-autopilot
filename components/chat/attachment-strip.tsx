@@ -45,7 +45,7 @@ export function AttachmentStrip({
             <span className="flex h-14 max-w-40 items-center gap-2 rounded-lg bg-jumpa-white px-2.5">
               <FileIcon className="size-5 shrink-0 text-jumpa-primary-600" />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-[11px] leading-3.5 font-medium text-jumpa-black">
+                <span className="truncate text-caption leading-3.5 font-medium text-jumpa-black">
                   {item.name}
                 </span>
                 <span className="text-2xs leading-3 text-jumpa-neutral-425">

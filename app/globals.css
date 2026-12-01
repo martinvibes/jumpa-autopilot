@@ -218,6 +218,10 @@
   /* Sizes the default scale lacks. */
   --text-2xs: 0.625rem; /* 10px: status pills and captions */
   --text-figure: 1.625rem; /* 26px: amount on the referrals card */
+  --text-caption: 0.6875rem; /* 11px: chat meta, file names, card chips */
+  --text-note: 0.8125rem; /* 13px: card rows, attachments, transcripts */
+  --text-bubble: 0.9375rem; /* 15px: chat bubble body */
+  --text-intro: 2.375rem; /* 38px: chat intro headline */
 
   /* Layout. The app is one centred column; this is how wide it is allowed to
      get. Everything that pins to the column edge reads `max-w-app` from here —
@@ -245,7 +249,7 @@
   --radius-card: 18px;
   --radius-row: 20px; /* device cards */
   --radius-surface: 22px; /* every surface in the chat thread, plus the composer and its suggestion card */
-  --radius-dock: 32px; /* chat composer dock and its suggestion card */
+  --radius-dock: 32px; /* chat composer dock, its suggestion card, and the sheet top */
   --radius-key: 24px; /* keypad keys */
   --radius-sheet: 40px; /* keypad panel, bottom sheet */
   --radius-screen: 48px; /* device-frame corner in the mockups */

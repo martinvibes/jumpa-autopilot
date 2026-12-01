@@ -235,7 +235,7 @@ export function MarkdownText({
             key={`table-${i}`}
             className="my-2 max-w-full overflow-x-auto rounded-lg border border-black/10 bg-white/80 p-1 shadow-xs"
           >
-            <table className="w-full text-left text-[13px] border-collapse">
+            <table className="w-full text-left text-note border-collapse">
               <thead>
                 <tr className="border-b border-black/10 bg-black/[0.04]">
                   {headerCells.map((h, hIdx) => (

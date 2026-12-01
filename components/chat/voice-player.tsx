@@ -90,7 +90,7 @@ export function VoicePlayer({
               type="button"
               onClick={() => setShowTranscript((open) => !open)}
               aria-expanded={showTranscript}
-              className="tap flex w-full items-center justify-between gap-2 px-4 py-2.5 text-[11px] leading-3.5 font-medium text-jumpa-neutral-450"
+              className="tap flex w-full items-center justify-between gap-2 px-4 py-2.5 text-caption leading-3.5 font-medium text-jumpa-neutral-450"
             >
               {showTranscript ? "Hide transcript" : "View transcript"}
               <ChevronDownIcon
@@ -102,7 +102,7 @@ export function VoicePlayer({
             <div
               className={`grid transition-[grid-template-rows,opacity] duration-300 ease-jumpa ${showTranscript ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
             >
-              <p className="overflow-hidden px-4 text-[13px] leading-5 break-words text-jumpa-neutral-700 select-text">
+              <p className="overflow-hidden px-4 text-note leading-5 break-words text-jumpa-neutral-700 select-text">
                 <span className="block pb-3.5">{transcript}</span>
               </p>
             </div>

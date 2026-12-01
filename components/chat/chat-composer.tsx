@@ -319,7 +319,7 @@ export function ChatComposer({
             disabled={disabled}
             aria-label="Message Autopilot"
             placeholder={placeholder}
-            className="my-3 min-w-0 flex-1 resize-none overflow-y-auto pr-2.5 text-[16px] leading-5 font-medium text-jumpa-black outline-none [scrollbar-width:none] placeholder:text-jumpa-black/30 disabled:opacity-50 md:text-[13px]"
+            className="my-3 min-w-0 flex-1 resize-none overflow-y-auto pr-2.5 text-base leading-5 font-medium text-jumpa-black outline-none [scrollbar-width:none] placeholder:text-jumpa-black/30 disabled:opacity-50 md:text-note"
           />
         </div>
 

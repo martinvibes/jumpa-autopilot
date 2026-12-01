@@ -59,7 +59,7 @@ export function CardStatusPill({ status }: { status: CardStatus }) {
   return (
     <span
       className={cn(
-        "flex h-5.5 items-center rounded-xl px-2.5 text-[11px] leading-4 whitespace-nowrap",
+        "flex h-5.5 items-center rounded-xl px-2.5 text-caption leading-4 whitespace-nowrap",
         STATUS_TONE[status.tone ?? "pending"],
       )}
     >
@@ -82,7 +82,7 @@ export function CardRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-2.5 text-[13px] leading-5">
+    <div className="flex items-start justify-between gap-3 px-2.5 text-note leading-5">
       <span className="shrink-0 text-jumpa-black/50">{label}</span>
       <span className="min-w-0 text-right font-medium text-jumpa-black wrap-anywhere">
         {children}

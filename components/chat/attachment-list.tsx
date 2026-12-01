@@ -93,10 +93,10 @@ export function AttachmentList({
           >
             <FileIcon className="size-6 shrink-0 text-jumpa-primary-600" />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[13px] leading-4 font-medium text-jumpa-black">
+              <span className="truncate text-note leading-4 font-medium text-jumpa-black">
                 {item.name}
               </span>
-              <span className="text-[11px] leading-3.5 text-jumpa-neutral-425">
+              <span className="text-caption leading-3.5 text-jumpa-neutral-425">
                 {formatFileSize(item.size)}
               </span>
             </span>

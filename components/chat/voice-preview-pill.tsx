@@ -118,7 +118,7 @@ export function VoicePreviewPill({
           onChange={(event) => onTranscriptChange?.(event.target.value)}
           aria-label="Edit the transcript"
           placeholder="Edit the text if we misheard..."
-          className="min-h-10 w-full rounded-surface bg-jumpa-white px-3.5 text-[13px] leading-5 font-medium text-jumpa-black outline-none placeholder:text-jumpa-black/30"
+          className="min-h-10 w-full rounded-surface bg-jumpa-white px-3.5 text-note leading-5 font-medium text-jumpa-black outline-none placeholder:text-jumpa-black/30"
         />
       ) : null}
     </div>

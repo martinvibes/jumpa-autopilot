@@ -46,7 +46,7 @@ export function MessageBubble({
       className={cn(
         // Same corner as the cards in the thread, so bubbles and cards read as one set.
         // At min-h-11 that radius still draws a one-liner as a capsule.
-        "rounded-surface bg-jumpa-neutral-95 text-[15px] leading-5.5 text-jumpa-black wrap-anywhere max-w-full overflow-hidden",
+        "rounded-surface bg-jumpa-neutral-95 text-bubble leading-5.5 text-jumpa-black wrap-anywhere max-w-full overflow-hidden",
         isMultiLineOrLong
           ? // The group in transcript.tsx sets the column width per role.
             "w-full px-4.5 py-3.5"
