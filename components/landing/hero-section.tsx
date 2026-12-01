@@ -112,6 +112,22 @@ export function HeroSection() {
               </li>
             ))}
           </ul>
+
+          <a
+            href={HERO.builtOn.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={revealStep(SUBHEAD_STEP + 6)}
+            className="tap stagger flex animate-reveal items-center gap-8 rounded-full border-u-1 border-jumpa-lavender-250 bg-jumpa-white px-14 py-8 font-medium text-jumpa-ink-muted text-u-12/16 transition-colors duration-300 hover:border-jumpa-primary-300 md:gap-10 md:border-jumpa-lavender-200 md:px-18 md:py-11 md:text-u-14/20"
+          >
+            {HERO.builtOn.label}
+            {/* QoreChain's official wordmark, from qorechain.io/press. */}
+            <Art
+              src="/images/landing/qorechain-wordmark.svg"
+              className="h-14 w-102.75 md:h-17 md:w-124.75"
+            />
+            <span className="sr-only">{HERO.builtOn.name}</span>
+          </a>
         </div>
       </div>
     </section>

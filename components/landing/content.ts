@@ -23,6 +23,11 @@ export const HERO = {
   subhead:
     "Tell Jumpa what to save, by text or voice. You sign the limits once with a post-quantum key, and QoreChain checks every move the agent makes against them. If the agent gets it wrong, the chain says no.",
   stack: ["ML-DSA-87", "Spending rules", "Authenticator lane"],
+  builtOn: {
+    label: "Built on",
+    name: "QoreChain",
+    href: "https://qorechain.io",
+  },
 } as const;
 
 export interface Step {
