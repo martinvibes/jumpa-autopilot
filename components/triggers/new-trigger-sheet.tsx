@@ -133,7 +133,7 @@ export function NewTriggerSheet({
                   Icon={t.Icon}
                   title={t.title}
                   caption={
-                    taken[t.kind] ? "Already on · tap to open" : t.caption
+                    taken[t.kind] ? "Already set up · tap to open" : t.caption
                   }
                   onClick={() => pick(t.kind)}
                 />
