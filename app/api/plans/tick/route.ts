@@ -1,3 +1,4 @@
+import { runDueAutomations } from "@/lib/automation-runner";
 import { runDuePlans } from "@/lib/plan-runner";
 
 export const maxDuration = 60;
@@ -8,5 +9,6 @@ export async function POST(request: Request) {
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
-  return Response.json({ results: await runDuePlans() });
+  const results = await runDuePlans();
+  return Response.json({ results, triggers: await runDueAutomations() });
 }

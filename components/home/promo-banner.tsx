@@ -6,9 +6,10 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { LockAltIcon } from "@/components/ui/icons/lock-alt";
+import { MoneyInsertIcon } from "@/components/ui/icons/money-insert";
 import { ShieldCheckIcon } from "@/components/ui/icons/shield-check";
 import { cn } from "@/lib/cn";
-import { NEW_PLAN } from "@/lib/routes";
+import { NEW_PLAN, NEW_TRIGGER } from "@/lib/routes";
 
 /** How long each slide holds before the next one takes over. */
 const HOLD_MS = 4500;
@@ -58,7 +59,15 @@ const SCHEDULE: PromoSlide = {
   Art: ScheduleArt,
 };
 
-const HOME_SLIDES = [GUARD, QUANTUM, REVOKE, SCHEDULE];
+const TRIGGERS: PromoSlide = {
+  id: "triggers",
+  href: NEW_TRIGGER,
+  label:
+    "Payday lands, Autopilot saves. A smart trigger saves a share of every transfer in.",
+  Art: TriggersArt,
+};
+
+const HOME_SLIDES = [GUARD, TRIGGERS, QUANTUM, REVOKE, SCHEDULE];
 
 /**
  * Home's promo banner. Slides cross-fade and drift — opacity and transform
@@ -403,6 +412,32 @@ function ScheduleArt() {
         Set a schedule in chat. Your caps still apply.
       </span>
       <AdBadge Icon={CalendarDaysIcon} />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-jumpa-ad-rim"
+      />
+    </AdFrame>
+  );
+}
+
+function TriggersArt() {
+  return (
+    <AdFrame className="bg-linear-[170.453deg] from-jumpa-primary-600 from-[25.788%] to-jumpa-primary-925 to-[95.164%]">
+      <Image
+        src={`${ART}/one-app-glow-right.svg`}
+        alt=""
+        width={296}
+        height={181}
+        className="absolute -top-58.5 left-173.5 h-180.75 w-295.75 max-w-none"
+      />
+      <span className="absolute top-30.25 left-17 text-u-16/16.5 font-extrabold tracking-jumpa-snug whitespace-nowrap text-jumpa-white uppercase">
+        <span className="block">Payday lands.</span>
+        <span className="block text-jumpa-alt-400">Autopilot saves.</span>
+      </span>
+      <span className="absolute top-67 left-17 text-u-9/10 tracking-jumpa-snug whitespace-nowrap text-jumpa-white">
+        A smart trigger saves a share of every transfer in.
+      </span>
+      <AdBadge Icon={MoneyInsertIcon} />
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-jumpa-ad-rim"

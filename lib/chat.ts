@@ -30,8 +30,8 @@ export type MoveKind =
   | "send" // saver: wallet to another address
   | "receive"; // another address to the saver's wallet
 
-/** Who started it: the agent from chat, the agent on a schedule, or the saver. */
-export type Trigger = "chat" | "schedule" | "you";
+/** Who started it: the agent from chat, on a schedule, from a smart trigger, or the saver. */
+export type Trigger = "chat" | "schedule" | "automation" | "you";
 
 export interface ActionResult {
   action: MoveKind;
@@ -45,6 +45,8 @@ export interface ActionResult {
   counterparty?: string;
   /** The savings plan a scheduled save ran for. */
   plan?: { id: string; name: string };
+  /** The smart trigger that started it. */
+  automation?: { id: string; name: string };
 }
 
 /** One line of the history. */
@@ -94,6 +96,47 @@ export interface PlanView extends PlanProposal {
   instructionHash: string;
 }
 
+/** The three smart triggers: sweep part of each payday, keep a floor, stop plans when the wallet runs low. */
+export type AutomationKind = "sweep" | "floor" | "safety";
+
+export type AutomationStatus = "running" | "paused" | "stopped";
+
+/** A smart trigger the agent drafts; nothing runs until the saver signs it. */
+export interface AutomationProposal {
+  kind: AutomationKind;
+  name: string;
+  /** sweep: share of each incoming transfer saved, 1 to 100. */
+  percent?: number;
+  /** floor: QOR kept in the wallet; everything above it is saved. */
+  floorQor?: string;
+  /** safety: plans pause once the wallet drops below this. */
+  belowQor?: string;
+  /** "Saves 20% of each incoming transfer". */
+  summary: string;
+}
+
+/** A signed smart trigger as the browser sees it. */
+export interface AutomationView extends AutomationProposal {
+  id: string;
+  status: AutomationStatus;
+  createdAt: string;
+  /** floor and safety: when the wallet is read next. */
+  nextCheckAt?: string;
+  /** Saves attempted, or times the safety stop fired. */
+  runs: number;
+  /** Allowed saves only. */
+  savedQor: string;
+  lastRunAt?: string;
+  lastResult?: ActionResult;
+  /** The latest thing it did, in words, e.g. "Paused 2 plans". */
+  lastNote?: string;
+  /** What it did lately, newest first. */
+  log?: { at: string; note: string }[];
+  pausedReason?: string;
+  /** sha256 of the hybrid-signed instruction. */
+  instructionHash: string;
+}
+
 export type ChatItem =
   | { kind: "text"; text: string; reveal?: boolean }
   | { kind: "attachments"; items: ChatAttachment[]; transcript?: string }
@@ -103,6 +146,12 @@ export type ChatItem =
   | { kind: "activity"; entries: ActivityLog[] }
   | { kind: "plan"; proposal: PlanProposal; started?: PlanView }
   | { kind: "plans"; plans: PlanView[] }
+  | {
+      kind: "automation";
+      proposal: AutomationProposal;
+      started?: AutomationView;
+    }
+  | { kind: "automations"; automations: AutomationView[] }
   | { kind: "revoked"; txHash: string; explorer: string };
 
 export interface ChatEntry {

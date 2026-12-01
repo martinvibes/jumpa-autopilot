@@ -14,17 +14,17 @@ import { shorten } from "@/lib/format";
 import { chatWith } from "@/lib/routes";
 import { cadence, FREQUENCIES } from "./plan-meta";
 
-const INPUT =
+export const INPUT =
   "min-w-0 flex-1 bg-transparent text-sm leading-4 font-medium text-jumpa-primary-950 outline-none placeholder:text-jumpa-neutral-425";
 
 /** Digits and one point, six places at most: QOR's own precision. */
-const sanitiseQor = (raw: string) => {
+export const sanitiseQor = (raw: string) => {
   const [whole, ...rest] = raw.replace(/[^\d.]/g, "").split(".");
   return rest.length ? `${whole}.${rest.join("").slice(0, 6)}` : whole;
 };
 
 /** Label over a bordered field, with a hint or the error under it. */
-function Field({
+export function Field({
   label,
   hint,
   invalid,
@@ -58,9 +58,9 @@ function Field({
   );
 }
 
-const Unit = () => (
+export const Unit = ({ children = "QOR" }: { children?: string }) => (
   <span className="shrink-0 text-xs leading-4 font-semibold text-jumpa-primary-600">
-    QOR
+    {children}
   </span>
 );
 

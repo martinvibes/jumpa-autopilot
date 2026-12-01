@@ -123,6 +123,7 @@ const MOVE: Record<
 const STARTED_BY = {
   chat: "Autopilot in chat",
   schedule: "Autopilot on schedule",
+  automation: "A smart trigger",
   you: "You",
 } as const;
 
@@ -189,6 +190,7 @@ function subtitle(entry: ActivityEntry, refused: boolean): string {
   const party = entry.counterparty ? shorten(entry.counterparty, 8, 4) : null;
   switch (entry.action) {
     case "save":
+      if (entry.automation) return `Started by ${entry.automation.name}`;
       if (entry.trigger !== "schedule") return "By Autopilot";
       return entry.plan ? `On schedule · ${entry.plan.name}` : "On schedule";
     case "withdraw":
@@ -254,7 +256,12 @@ function fromEntry(entry: ActivityEntry, parties: FeedParties): FeedItem {
       { label: "Date", at: entry.at },
       ...(entry.action === "receive"
         ? []
-        : [{ label: "Started by", value: STARTED_BY[trigger] }]),
+        : [
+            {
+              label: "Started by",
+              value: entry.automation?.name ?? STARTED_BY[trigger],
+            },
+          ]),
       ...(entry.plan ? [{ label: "Plan", value: entry.plan.name }] : []),
       ...(qor ? [{ label: "Amount", value: qor }] : []),
       ...route(entry, parties),

@@ -54,9 +54,11 @@ export function ActivityCard({ entries }: { entries: ActivityLog[] }) {
               <span className="text-xs leading-4 text-jumpa-black/50">
                 {entry.plan
                   ? `${entry.plan.name} · `
-                  : entry.trigger === "schedule"
-                    ? "Scheduled · "
-                    : ""}
+                  : entry.automation
+                    ? `${entry.automation.name} · `
+                    : entry.trigger === "schedule"
+                      ? "Scheduled · "
+                      : ""}
                 {timeAgo(entry.at)}
                 {entry.reason ? ` · ${entry.reason}` : ""}
               </span>

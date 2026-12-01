@@ -16,9 +16,12 @@ import { BadgePercentIcon } from "@/components/ui/icons/badge-percent";
 import { CalendarDaysIcon } from "@/components/ui/icons/calendar-days";
 import { LockIcon } from "@/components/ui/icons/lock";
 import { MoneyBillIcon } from "@/components/ui/icons/money-bill";
+import { MoneyInsertIcon } from "@/components/ui/icons/money-insert";
 import { ReceiptAltIcon } from "@/components/ui/icons/receipt-alt";
 import { WalletPlusIcon } from "@/components/ui/icons/wallet-plus";
 import type {
+  AutomationProposal,
+  AutomationView,
   ChatEntry,
   ChatItem,
   ChatTurn,
@@ -50,6 +53,8 @@ import { PlansCard } from "./plans-card";
 import { RevokedCard } from "./revoked-card";
 import { RuleCard } from "./rule-card";
 import { SavingsCard } from "./savings-card";
+import { TriggerCard } from "./trigger-card";
+import { TriggersCard } from "./triggers-card";
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -66,6 +71,11 @@ const SUGGESTIONS: Suggestion[] = [
       "Start a savings plan called Holiday: save 0.5 QOR every day until I have 5 QOR",
   },
   { label: "Show my plans", Icon: ReceiptAltIcon },
+  {
+    label: "Save on payday",
+    Icon: MoneyInsertIcon,
+    prompt: "When money comes in, save 20% of it",
+  },
   { label: "Show my savings", Icon: MoneyBillIcon },
   {
     label: "What did you do?",
@@ -313,6 +323,59 @@ export function AutopilotChat() {
     }
   };
 
+  const markTriggerStarted = (entryId: string, started: AutomationView) =>
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id !== entryId
+          ? entry
+          : {
+              ...entry,
+              items: entry.items.map((item) =>
+                item.kind === "automation" ? { ...item, started } : item,
+              ),
+            },
+      ),
+    );
+
+  const startTrigger = async (
+    entryId: string,
+    proposal: AutomationProposal,
+  ) => {
+    setSigning(entryId);
+    try {
+      const { automation } = await post<{ automation: AutomationView }>(
+        "/api/automations",
+        {
+          kind: proposal.kind,
+          percent: proposal.percent,
+          floorQor: proposal.floorQor,
+          belowQor: proposal.belowQor,
+        },
+      );
+      markTriggerStarted(entryId, automation);
+      const next =
+        automation.kind === "safety"
+          ? "- I check your wallet every minute\n- your plans stay paused until you resume them"
+          : "- the chain still checks every save against your rule\n- a save over your caps is refused, never shrunk";
+      addAgent([
+        {
+          kind: "text",
+          reveal: true,
+          text: `**${automation.name} is signed and on.** ${automation.summary}.\n${next}\n- say **pause ${automation.name}** or **stop ${automation.name}** any time`,
+        },
+      ]);
+    } catch (err) {
+      addAgent([
+        {
+          kind: "text",
+          text: err instanceof Error ? err.message : "Signing failed",
+        },
+      ]);
+    } finally {
+      setSigning(null);
+    }
+  };
+
   const cancel = (entryId: string) => {
     setDismissed((prev) => new Set(prev).add(entryId));
     addAgent([{ kind: "text", text: "No problem, **nothing was signed**." }]);
@@ -415,6 +478,19 @@ export function AutopilotChat() {
                     );
                   case "plans":
                     return <PlansCard plans={item.plans} />;
+                  case "automation":
+                    return (
+                      <TriggerCard
+                        proposal={item.proposal}
+                        started={item.started}
+                        busy={signing === entryId}
+                        closed={dismissed.has(entryId)}
+                        onSign={() => startTrigger(entryId, item.proposal)}
+                        onCancel={() => cancel(entryId)}
+                      />
+                    );
+                  case "automations":
+                    return <TriggersCard automations={item.automations} />;
                 }
               }}
             />
