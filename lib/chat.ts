@@ -62,22 +62,36 @@ export interface SavingsSnapshot {
   vaultExplorer?: string;
 }
 
-/** A recurring save the agent drafts; nothing runs until the saver signs it. */
-export interface ScheduleProposal {
+/** A savings plan the agent drafts; nothing runs until the saver signs it. */
+export interface PlanProposal {
+  name: string;
   amountQor: string;
   everySeconds: number;
   /** "every day", "every 6 hours". */
   every: string;
+  /** Stop once this much is saved; absent for an open-ended plan. */
+  goalQor?: string;
 }
 
-/** A signed schedule as the browser sees it. */
-export interface ScheduleStatus extends ScheduleProposal {
-  active: boolean;
+export type PlanStatus = "running" | "paused" | "stopped" | "completed";
+
+/** A signed plan as the browser sees it. */
+export interface PlanView extends PlanProposal {
+  id: string;
+  status: PlanStatus;
+  createdAt: string;
   nextAt: string;
   runs: number;
+  /** Allowed saves only. */
+  savedQor: string;
+  /** Share of the goal saved, 0 to 1; absent without a goal. */
+  progress?: number;
+  lastRunAt?: string;
+  lastResult?: ActionResult;
+  /** Why it is not running, in words the saver can act on. */
+  pausedReason?: string;
   /** sha256 of the hybrid-signed instruction. */
   instructionHash: string;
-  pausedReason?: string;
 }
 
 export type ChatItem =
@@ -87,7 +101,8 @@ export type ChatItem =
   | { kind: "action"; result: ActionResult }
   | { kind: "savings"; snapshot: SavingsSnapshot }
   | { kind: "activity"; entries: ActivityLog[] }
-  | { kind: "schedule"; proposal: ScheduleProposal; started?: ScheduleStatus }
+  | { kind: "plan"; proposal: PlanProposal; started?: PlanView }
+  | { kind: "plans"; plans: PlanView[] }
   | { kind: "revoked"; txHash: string; explorer: string };
 
 export interface ChatEntry {

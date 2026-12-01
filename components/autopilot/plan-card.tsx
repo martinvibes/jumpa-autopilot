@@ -6,7 +6,7 @@ import {
   CardTitle,
   ChatCard,
 } from "@/components/chat/chat-card";
-import type { ScheduleProposal, ScheduleStatus } from "@/lib/chat";
+import type { PlanProposal, PlanView } from "@/lib/chat";
 import { TxHash } from "./tx-hash";
 
 const time = (iso: string) =>
@@ -15,8 +15,8 @@ const time = (iso: string) =>
     minute: "2-digit",
   });
 
-/** A recurring save. It runs on its own only after the saver signs it. */
-export function ScheduleCard({
+/** A savings plan. It runs on its own only after the saver signs it. */
+export function PlanCard({
   proposal,
   started,
   busy,
@@ -24,8 +24,8 @@ export function ScheduleCard({
   onSign,
   onCancel,
 }: {
-  proposal: ScheduleProposal;
-  started?: ScheduleStatus;
+  proposal: PlanProposal;
+  started?: PlanView;
   busy?: boolean;
   /** The saver turned this draft down. */
   closed?: boolean;
@@ -44,12 +44,15 @@ export function ScheduleCard({
   return (
     <div className="flex w-full flex-col gap-2">
       <ChatCard>
-        <CardTitle title="Scheduled save">
+        <CardTitle title={proposal.name}>
           <CardStatusPill status={status} />
         </CardTitle>
         <CardRule />
         <CardRow label="Save">{proposal.amountQor} QOR</CardRow>
         <CardRow label="How often">{proposal.every}</CardRow>
+        <CardRow label="Goal">
+          {proposal.goalQor ? `${proposal.goalQor} QOR` : "No end date"}
+        </CardRow>
         <CardRow label="Checked by">your on-chain rule</CardRow>
         {started ? (
           <>

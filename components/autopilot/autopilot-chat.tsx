@@ -23,9 +23,9 @@ import type {
   ChatItem,
   ChatTurn,
   LinkedRule,
+  PlanProposal,
+  PlanView,
   RuleProposal,
-  ScheduleProposal,
-  ScheduleStatus,
 } from "@/lib/chat";
 import {
   type ChatAttachment,
@@ -36,10 +36,11 @@ import { ActionCard } from "./action-card";
 import { ActivityCard } from "./activity-card";
 import { AutopilotHeader } from "./autopilot-header";
 import { DeepLinkPrompt } from "./deep-link-prompt";
+import { PlanCard } from "./plan-card";
+import { PlansCard } from "./plans-card";
 import { RevokedCard } from "./revoked-card";
 import { RuleCard } from "./rule-card";
 import { SavingsCard } from "./savings-card";
-import { ScheduleCard } from "./schedule-card";
 
 const SUGGESTIONS: Suggestion[] = [
   {
@@ -50,10 +51,12 @@ const SUGGESTIONS: Suggestion[] = [
   },
   { label: "Save 0.5 QOR now", Icon: WalletPlusIcon },
   {
-    label: "Save every day",
+    label: "Start a savings plan",
     Icon: CalendarDaysIcon,
-    prompt: "Save 0.5 QOR for me every day",
+    prompt:
+      "Start a savings plan called Holiday: save 0.5 QOR every day until I have 5 QOR",
   },
+  { label: "Show my plans", Icon: ReceiptAltIcon },
   { label: "Show my savings", Icon: MoneyBillIcon },
   {
     label: "What did you do?",
@@ -207,7 +210,7 @@ export function AutopilotChat() {
     }
   };
 
-  const markStarted = (entryId: string, started: ScheduleStatus) =>
+  const markStarted = (entryId: string, started: PlanView) =>
     setEntries((prev) =>
       prev.map((entry) =>
         entry.id !== entryId
@@ -215,25 +218,30 @@ export function AutopilotChat() {
           : {
               ...entry,
               items: entry.items.map((item) =>
-                item.kind === "schedule" ? { ...item, started } : item,
+                item.kind === "plan" ? { ...item, started } : item,
               ),
             },
       ),
     );
 
-  const startSchedule = async (entryId: string, proposal: ScheduleProposal) => {
+  const startPlan = async (entryId: string, proposal: PlanProposal) => {
     setSigning(entryId);
     try {
-      const { schedule } = await post<{ schedule: ScheduleStatus }>(
-        "/api/schedule",
-        { amountQor: proposal.amountQor, everySeconds: proposal.everySeconds },
-      );
-      markStarted(entryId, schedule);
+      const { plan } = await post<{ plan: PlanView }>("/api/plans", {
+        name: proposal.name,
+        amountQor: proposal.amountQor,
+        everySeconds: proposal.everySeconds,
+        goalQor: proposal.goalQor,
+      });
+      markStarted(entryId, plan);
+      const until = plan.goalQor
+        ? `, until you have **${plan.goalQor} QOR**`
+        : "";
       addAgent([
         {
           kind: "text",
           reveal: true,
-          text: `**Signed and running.** I'll save **${schedule.amountQor} QOR** ${schedule.every}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **stop saving** any time`,
+          text: `**${plan.name} is signed and running.** I'll save **${plan.amountQor} QOR** ${plan.every}${until}, starting now.\n- the chain still checks every run against your rule\n- if a run hits your daily cap, I wait for it to reset\n- say **pause ${plan.name}** or **stop ${plan.name}** any time`,
         },
       ]);
     } catch (err) {
@@ -307,17 +315,19 @@ export function AutopilotChat() {
                         explorer={item.explorer}
                       />
                     );
-                  case "schedule":
+                  case "plan":
                     return (
-                      <ScheduleCard
+                      <PlanCard
                         proposal={item.proposal}
                         started={item.started}
                         busy={signing === entryId}
                         closed={dismissed.has(entryId)}
-                        onSign={() => startSchedule(entryId, item.proposal)}
+                        onSign={() => startPlan(entryId, item.proposal)}
                         onCancel={() => cancel(entryId)}
                       />
                     );
+                  case "plans":
+                    return <PlansCard plans={item.plans} />;
                 }
               }}
             />

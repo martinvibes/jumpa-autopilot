@@ -10,6 +10,7 @@ import {
   signMandate,
   verifyMandate,
 } from "@/lib/mandate";
+import { stopAllPlans } from "@/lib/plans";
 import {
   agentExecute,
   fetchAgentLink,
@@ -29,7 +30,6 @@ import {
   totalSavedUqor,
   withdrawCalldata,
 } from "@/lib/qorechain/vault";
-import { stopSchedule } from "@/lib/schedule";
 import { logActivity, logEvent, readState, writeState } from "@/lib/state";
 
 async function vaultAddress() {
@@ -110,8 +110,8 @@ export async function revokeAgent(): Promise<{ txHash: string }> {
     memo: "jumpa-autopilot revoke",
   });
   await logEvent("revoked", res.transactionHash);
-  // A schedule would only collect refusals from here on.
-  await stopSchedule("Stopped when you revoked the agent");
+  // Plans would only collect refusals from here on.
+  await stopAllPlans("Stopped when you revoked the agent");
   return { txHash: res.transactionHash };
 }
 
@@ -124,14 +124,34 @@ async function requireMandate() {
   return mandate;
 }
 
+/** Other writers share the relayer, so one clash on its sequence or the auth nonce gets one retry. */
+const CLASH =
+  /sequence mismatch|incorrect account sequence|invalid nonce|nonce mismatch/i;
+
+async function executeWithRetry(
+  call: Parameters<typeof agentExecute>[0],
+): ReturnType<typeof agentExecute> {
+  try {
+    const outcome = await agentExecute(call);
+    return !outcome.ok && CLASH.test(outcome.reason ?? "")
+      ? agentExecute(call)
+      : outcome;
+  } catch (err) {
+    if (CLASH.test(err instanceof Error ? err.message : String(err)))
+      return agentExecute(call);
+    throw err;
+  }
+}
+
 export async function saveNow(
   amountQor: string,
   trigger: "chat" | "schedule" = "chat",
+  plan?: ActionResult["plan"],
 ): Promise<ActionResult> {
   await requireMandate();
   const vault = await vaultAddress();
   const amount = parseQor(amountQor);
-  const outcome = await agentExecute({
+  const outcome = await executeWithRetry({
     to: vault,
     data: depositCalldata(),
     valueWei: amount * WEI_PER_UQOR,
@@ -142,6 +162,7 @@ export async function saveNow(
     ok: outcome.ok,
     txHash: outcome.txHash,
     reason: outcome.reason,
+    ...(plan ? { plan } : {}),
   };
   await logActivity(result, trigger);
   return result;
