@@ -269,7 +269,9 @@ async function complete(messages: ModelMessage[], withTools: boolean) {
 function withLinks<T extends ActionResult>(result: T): T {
   return {
     ...result,
-    reason: result.reason ? plainReason(result.reason) : undefined,
+    reason: result.reason
+      ? plainReason(result.reason, result.action)
+      : undefined,
     explorer: result.txHash ? explorerTx(result.txHash) : undefined,
   };
 }

@@ -1,3 +1,4 @@
+import type { Hex } from "viem";
 import type {
   ActionResult,
   LinkedRule,
@@ -17,6 +18,7 @@ import {
   linkAgentMsgs,
   revokeAgentMsg,
 } from "@/lib/qorechain/agent";
+import { payCalldata, payRevertName } from "@/lib/qorechain/autopay";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
 import {
   balanceUqor,
@@ -166,6 +168,49 @@ export async function saveNow(
     ok: outcome.ok,
     txHash: outcome.txHash,
     reason: outcome.reason,
+    ...(plan ? { plan } : {}),
+  };
+  await logActivity(result, trigger);
+  return result;
+}
+
+/** The agent pays an approved payee through AutoPay; the contract and the chain both check it. */
+export async function payNow(
+  payee: NonNullable<ActionResult["payee"]>,
+  amountQor: string,
+  trigger: "chat" | "schedule" = "chat",
+  plan?: ActionResult["plan"],
+): Promise<ActionResult> {
+  await requireMandate();
+  const { autopay } = await readState();
+  if (!autopay)
+    throw new Error("No AutoPay contract yet. Run npm run chain:setup first.");
+  const amount = parseQor(amountQor);
+  const valueWei = amount * WEI_PER_UQOR;
+  const outcome = await executeWithRetry({
+    to: autopay,
+    data: payCalldata(payee.id),
+    valueWei,
+  });
+  // A contract refusal arrives as a bare revert; name the AutoPay error that caused it.
+  if (!outcome.ok && /reverted/i.test(outcome.reason ?? "")) {
+    const owner = await ownerAccount();
+    const error = await payRevertName(
+      autopay,
+      owner.evm as Hex,
+      payee.id,
+      valueWei,
+    );
+    if (error) outcome.reason = `AutoPay ${error}: ${outcome.reason}`;
+  }
+  const result: ActionResult = {
+    action: "pay",
+    amountQor: formatQor(amount),
+    ok: outcome.ok,
+    txHash: outcome.txHash,
+    reason: outcome.reason,
+    counterparty: payee.name,
+    payee,
     ...(plan ? { plan } : {}),
   };
   await logActivity(result, trigger);

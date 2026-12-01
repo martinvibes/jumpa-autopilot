@@ -22,6 +22,11 @@ const CHIPS: { id: Chip; label: string; empty: string }[] = [
     empty: "Saves the agent makes and top-ups you sign show up here.",
   },
   {
+    id: "payments",
+    label: "Payments",
+    empty: "Bills and people the agent pays for you show up here.",
+  },
+  {
     id: "refused",
     label: "Refused",
     empty: "When the chain says no to the agent, it shows up here with why.",

@@ -24,3 +24,25 @@ export function displayQor(qor: string | null, places = 2): string {
   if (!Number.isFinite(value)) return qor;
   return value.toLocaleString("en-US", { maximumFractionDigits: places });
 }
+
+/** One line, no control characters, 40 at most: names go into signed text. */
+export function cleanName(name: string) {
+  return name
+    .replace(/[\p{C}\s]+/gu, " ")
+    .trim()
+    .slice(0, 40);
+}
+
+const CALL_PHRASES: Record<string, string> = {
+  "deposit()": "deposit() on your vault",
+  "pay()": "pay() to approved payees",
+};
+
+/** "deposit() on your vault and pay() to approved payees". */
+export function describeCalls(calls: { fn: string }[]): string {
+  const phrases = calls.map((c) => CALL_PHRASES[c.fn] ?? c.fn);
+  if (!phrases.length) return "deposit() on your vault";
+  return phrases.length === 1
+    ? phrases[0]
+    : `${phrases.slice(0, -1).join(", ")} and ${phrases.at(-1)}`;
+}

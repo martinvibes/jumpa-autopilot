@@ -5,6 +5,7 @@ import {
   fetchAgentKey,
   fetchAgentRule,
 } from "@/lib/qorechain/agent";
+import { PAY_SELECTOR } from "@/lib/qorechain/autopay";
 import { agentKey, ownerAccount, relayerAccount } from "@/lib/qorechain/keys";
 import {
   balanceUqor,
@@ -38,11 +39,15 @@ function isTodayUtc(iso: string) {
   return iso.slice(0, 10) === new Date().toISOString().slice(0, 10);
 }
 
-/** What the agent saved today (UTC), from Autopilot's own log of allowed saves. */
+/** What the agent moved today (UTC), from Autopilot's own log of allowed saves and payments. */
 function spentTodayUqor(activity: ActivityEntry[]) {
   return activity
     .filter(
-      (a) => a.ok && a.action === "save" && a.amountQor && isTodayUtc(a.at),
+      (a) =>
+        a.ok &&
+        (a.action === "save" || a.action === "pay") &&
+        a.amountQor &&
+        isTodayUtc(a.at),
     )
     .reduce((sum, a) => sum + parseQor(a.amountQor ?? "0"), 0n);
 }
@@ -70,13 +75,23 @@ export interface RuleStatus {
   spentTodayQor: string;
   /** Share of the daily cap used today, 0 to 1. */
   dailyUsed: number;
-  /** The only contract call the rule allows, e.g. `deposit()` on the vault. */
-  allowedCall?: { contract: string; fn: string };
+  /** Every contract call the rule allows: `deposit()` on the vault, `pay()` on AutoPay. */
+  allowedCalls: AllowedCall[];
   /** Display names of the denoms the rule lets the agent move. */
   assets: string[];
 }
 
-const FUNCTIONS: Record<string, string> = { [DEPOSIT_SELECTOR]: "deposit()" };
+export interface AllowedCall {
+  contract: string;
+  fn: string;
+  /** What the call is for, in the saver's words. */
+  purpose: string;
+}
+
+const FUNCTIONS: Record<string, { fn: string; purpose: string }> = {
+  [DEPOSIT_SELECTOR]: { fn: "deposit()", purpose: "Your savings vault" },
+  [PAY_SELECTOR]: { fn: "pay()", purpose: "Only payees you approved" },
+};
 
 /** The rule as the chain stores it, plus today's use of it. */
 export async function ruleStatus(
@@ -95,7 +110,6 @@ export async function ruleStatus(
     state = "expired";
   else if (key) state = "on";
 
-  const [contract, selector] = rule?.allowedEvmCalls[0]?.split("/") ?? [];
   return {
     state,
     expiresAt: key
@@ -107,9 +121,15 @@ export async function ruleStatus(
     dailyUsed: rule?.dailyLimit
       ? Math.min(1, Number(spent) / Number(rule.dailyLimit))
       : 0,
-    allowedCall: contract
-      ? { contract, fn: FUNCTIONS[selector] ?? selector }
-      : undefined,
+    allowedCalls: (rule?.allowedEvmCalls ?? []).map((call) => {
+      const [contract, selector = ""] = call.split("/");
+      const known = FUNCTIONS[selector];
+      return {
+        contract,
+        fn: known?.fn ?? (selector || "any function"),
+        purpose: known?.purpose ?? "A contract you allowed",
+      };
+    }),
     assets: (rule?.allowedDenoms ?? []).map((denom) =>
       denom === DENOM ? "QOR" : denom,
     ),

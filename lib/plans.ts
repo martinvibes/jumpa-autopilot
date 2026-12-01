@@ -8,6 +8,7 @@ import type {
   PlanStatus,
   PlanView,
 } from "@/lib/chat";
+import { cleanName } from "@/lib/format";
 import { mandateHash, signAsSaver, verifySaverSigned } from "@/lib/mandate";
 import { fetchAgentLink } from "@/lib/qorechain/agent";
 import { agentKey, ownerAccount } from "@/lib/qorechain/keys";
@@ -65,13 +66,7 @@ export function describeEvery(seconds: number): string {
   return `every ${seconds} seconds`;
 }
 
-/** One line, no control characters: the name goes into signed text. */
-export function cleanName(name: string) {
-  return name
-    .replace(/[\p{C}\s]+/gu, " ")
-    .trim()
-    .slice(0, MAX_NAME_LENGTH);
-}
+export { cleanName } from "@/lib/format";
 
 /** What the browser needs, without the signature bytes. */
 export function planView(plan: Plan): PlanView {

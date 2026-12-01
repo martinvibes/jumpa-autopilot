@@ -16,7 +16,13 @@ export interface ActivityEntry extends ActionResult {
 /** Something the saver's own wallet signed: linking the agent, changing its rule, revoking it. */
 export interface OwnerEvent {
   at: string;
-  kind: "linked" | "rule-updated" | "revoked";
+  kind:
+    | "linked"
+    | "rule-updated"
+    | "revoked"
+    | "payee-added"
+    | "payee-updated"
+    | "payee-removed";
   txHash: string;
 }
 

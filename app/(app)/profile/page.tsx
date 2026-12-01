@@ -29,7 +29,7 @@ import {
   SettingSection,
 } from "@/components/ui/setting-section";
 import { TabScreen } from "@/components/ui/tab-screen";
-import { shorten } from "@/lib/format";
+import { describeCalls, shorten } from "@/lib/format";
 import { profileOverview } from "@/lib/overview";
 import { explorerAddress } from "@/lib/qorechain/network";
 import { TAB_COPY } from "@/lib/routes";
@@ -156,7 +156,7 @@ export default async function ProfilePage() {
                     { label: "Used today", value: `${rule.spentTodayQor} QOR` },
                     {
                       label: "Only call",
-                      value: `${rule.allowedCall?.fn ?? "deposit()"} on your vault`,
+                      value: describeCalls(rule.allowedCalls),
                     },
                     {
                       label: "Assets",
@@ -192,7 +192,7 @@ export default async function ProfilePage() {
                 { label: "Holds", value: "No funds" },
                 {
                   label: "Can call",
-                  value: `${rule.allowedCall?.fn ?? "deposit()"} on your vault`,
+                  value: describeCalls(rule.allowedCalls),
                 },
               ]}
             />

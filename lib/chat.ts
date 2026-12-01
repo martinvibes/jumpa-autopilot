@@ -30,7 +30,8 @@ export type MoveKind =
   | "top-up" // saver: wallet to vault, signed by the saver
   | "cash-out" // saver: vault back to the wallet
   | "send" // saver: wallet to another address
-  | "receive"; // another address to the saver's wallet
+  | "receive" // another address to the saver's wallet
+  | "pay"; // agent: wallet to an approved payee, through pay(uint256)
 
 /** Who started it: the agent from chat, the agent on a schedule, or the saver. */
 export type Trigger = "chat" | "schedule" | "you";
@@ -45,8 +46,10 @@ export interface ActionResult {
   explorer?: string;
   /** The other side of a send or a receive. */
   counterparty?: string;
-  /** The savings plan a scheduled save ran for. */
+  /** The plan a scheduled save or payment ran for. */
   plan?: { id: string; name: string };
+  /** The approved payee a payment went to; `counterparty` carries its name. */
+  payee?: { id: number; name: string; wallet: string };
 }
 
 /** One line of the history. */
@@ -64,8 +67,45 @@ export interface SavingsSnapshot {
   vaultExplorer?: string;
 }
 
-/** A savings plan the agent drafts; nothing runs until the saver signs it. */
+export const PAYEE_CATEGORIES = [
+  "electricity",
+  "rent",
+  "internet",
+  "family",
+  "other",
+] as const;
+export type PayeeCategory = (typeof PAYEE_CATEGORIES)[number];
+
+/** A payee to approve; nothing reaches the chain until the saver signs. */
+export interface PayeeProposal {
+  name: string;
+  category: PayeeCategory;
+  /** EVM address the payments land on. */
+  wallet: string;
+  /** Most one payment may send; the AutoPay contract enforces it. */
+  maxQor: string;
+  /** A testnet stand-in address, not a real biller's. */
+  demo?: boolean;
+}
+
+/** An approved payee: name and category kept locally, address, max and status read from chain. */
+export interface PayeeView extends PayeeProposal {
+  /** The payee's id in the AutoPay contract. */
+  id: number;
+  active: boolean;
+  addedAt: string;
+  addTx: string;
+}
+
+/** What a plan does each run: save into the vault, or pay an approved payee. */
+export type PlanKind = "save" | "pay";
+
+/** A plan the agent drafts; nothing runs until the saver signs it. */
 export interface PlanProposal {
+  /** Absent on plans signed before payments existed: those save. */
+  kind?: PlanKind;
+  /** Who a pay plan pays. */
+  payee?: { id: number; name: string };
   name: string;
   amountQor: string;
   everySeconds: number;
@@ -105,6 +145,8 @@ export type ChatItem =
   | { kind: "activity"; entries: ActivityLog[] }
   | { kind: "plan"; proposal: PlanProposal; started?: PlanView }
   | { kind: "plans"; plans: PlanView[] }
+  | { kind: "payee"; proposal: PayeeProposal; added?: PayeeView }
+  | { kind: "payees"; payees: PayeeView[] }
   | { kind: "revoked"; txHash: string; explorer: string };
 
 export interface ChatEntry {
@@ -127,14 +169,28 @@ export function qorFromUqor(uqor: string) {
   return fraction ? `${whole}.${fraction}` : whole;
 }
 
+/** AutoPay's own refusals, named by its custom errors. */
+const AUTOPAY_REASONS: Record<string, string> = {
+  UnknownPayee: "AutoPay refused it: that payee isn't on your approved list",
+  PayeeInactive: "AutoPay refused it: you removed that payee",
+  OverPayeeLimit:
+    "AutoPay refused it: over the most you approved for this payee",
+  NothingToPay: "AutoPay refused it: the amount was zero",
+  TransferFailed: "AutoPay refused it: the payee's address didn't accept QOR",
+};
+
 /** The chain's refusal in the saver's words; anything unrecognised passes through. */
-export function plainReason(reason: string) {
+export function plainReason(reason: string, action?: MoveKind) {
+  const autopay = reason.match(/^AutoPay (\w+)/);
+  if (autopay && AUTOPAY_REASONS[autopay[1]])
+    return AUTOPAY_REASONS[autopay[1]];
   const perSave = reason.match(
     /per-tx limit (\d+)uqor exceeded(?: \(attempted (\d+)\))?/,
   );
   if (perSave) {
     const tried = perSave[2] ? ` (tried ${qorFromUqor(perSave[2])} QOR)` : "";
-    return `Over your ${qorFromUqor(perSave[1])} QOR per-save cap${tried}`;
+    const cap = action === "pay" ? "per-payment" : "per-save";
+    return `Over your ${qorFromUqor(perSave[1])} QOR ${cap} cap${tried}`;
   }
   const daily = reason.match(
     /daily limit (\d+)uqor exceeded(?:: spent (\d+), remaining (\d+))?/,
@@ -144,7 +200,7 @@ export function plainReason(reason: string) {
     return `Over your ${qorFromUqor(daily[1])} QOR daily cap${left}`;
   }
   if (reason.includes("allowed_evm_calls")) {
-    return "Your rule only lets the agent call deposit() on your vault";
+    return "Your rule only lets the agent save to your vault and pay your approved payees";
   }
   if (reason.includes("expired")) return "The agent key has expired";
   if (reason.includes("revoked")) return "The agent key was revoked";

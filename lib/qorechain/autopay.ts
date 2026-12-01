@@ -1,4 +1,6 @@
 import {
+  BaseError,
+  ContractFunctionRevertedError,
   encodeFunctionData,
   type Hex,
   parseEventLogs,
@@ -17,19 +19,6 @@ import {
 
 export const autopayAbi = artifact.abi;
 export const PAY_SELECTOR = toFunctionSelector("pay(uint256)");
-
-/** The contract's custom errors, by selector, so a revert reads as words. */
-export const AUTOPAY_ERRORS: Record<string, string> = Object.fromEntries(
-  [
-    "NotOwner",
-    "ZeroAddress",
-    "UnknownPayee",
-    "PayeeInactive",
-    "NothingToPay",
-    "OverPayeeLimit",
-    "TransferFailed",
-  ].map((name) => [toFunctionSelector(`${name}()`), name]),
-);
 
 export const payCalldata = (payeeId: number) =>
   encodeFunctionData({
@@ -64,6 +53,37 @@ export async function readChainPayees(contract: Hex): Promise<ChainPayee[]> {
       return { id, wallet, maxUqor: maxWei / WEI_PER_UQOR, active };
     }),
   );
+}
+
+/**
+ * The chain reports a contract revert without its reason, so replay the call read-only from
+ * the saver's address to name the AutoPay error, e.g. "OverPayeeLimit".
+ */
+export async function payRevertName(
+  contract: Hex,
+  from: Hex,
+  payeeId: number,
+  valueWei: bigint,
+): Promise<string | null> {
+  try {
+    await publicClient.simulateContract({
+      address: contract,
+      abi: autopayAbi,
+      functionName: "pay",
+      args: [BigInt(payeeId)],
+      value: valueWei,
+      account: from,
+    });
+    return null;
+  } catch (err) {
+    const revert =
+      err instanceof BaseError
+        ? err.walk((e) => e instanceof ContractFunctionRevertedError)
+        : null;
+    return revert instanceof ContractFunctionRevertedError
+      ? (revert.data?.errorName ?? null)
+      : null;
+  }
 }
 
 /** Deploy AutoPay from the saver's EVM address, inside an unscoped one-tx window. */
