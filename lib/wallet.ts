@@ -2,6 +2,7 @@ import type { UnifiedAccount } from "@qorechain/sdk";
 import { evmToQor, isValidBech32, isValidEvmAddress } from "@qorechain/sdk";
 import type { Hex } from "viem";
 import type { ActionResult } from "@/lib/chat";
+import { isPublicDemo } from "@/lib/public-demo";
 import {
   feeUqor,
   OWNER_GAS,
@@ -128,6 +129,10 @@ export async function sendQor(input: {
   to: unknown;
   amountQor: unknown;
 }): Promise<MoveOutcome> {
+  if (isPublicDemo())
+    throw new WalletError(
+      "Sending is turned off in the public demo, so the shared wallet stays funded for every visitor",
+    );
   const owner = await ownerAccount();
   const amount = parseAmount(input.amountQor);
   const to = await resolveRecipient(input.to, owner);
