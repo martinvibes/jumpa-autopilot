@@ -9,6 +9,7 @@ import {
 } from "@/lib/chat";
 import { isDemoBiller, nextDemoBiller } from "@/lib/demo-billers";
 import { cleanName } from "@/lib/format";
+import { assertOwnerActionsOpen } from "@/lib/public-demo";
 import {
   ownerAddPayee,
   ownerSetPayee,
@@ -167,6 +168,7 @@ export function addPayee(
   input: Parameters<typeof validatePayee>[0],
 ): Promise<PayeeView> {
   return serial(async () => {
+    assertOwnerActionsOpen("Adding a payee");
     const draft = await validatePayee(input);
     const contract = await autopayAddress();
     const res = await ownerAddPayee(
@@ -192,6 +194,7 @@ export function addPayee(
 /** The saver changes the most one payment may send. */
 export function updatePayeeMax(id: number, maxQor: string): Promise<PayeeView> {
   return serial(async () => {
+    assertOwnerActionsOpen("Changing a payee");
     const max = parseQor(maxQor);
     if (max <= 0n) throw new Error("The most per payment must be above zero");
     const records = await readRecords();
@@ -212,6 +215,7 @@ export function updatePayeeMax(id: number, maxQor: string): Promise<PayeeView> {
 /** The saver removes a payee: the contract turns it off, so the agent can no longer pay it. */
 export function removePayee(id: number): Promise<{ txHash: string }> {
   return serial(async () => {
+    assertOwnerActionsOpen("Removing a payee");
     const records = await readRecords();
     const record = records.find((r) => r.id === id && !r.removedAt);
     if (!record) throw new Error("That payee doesn't exist");

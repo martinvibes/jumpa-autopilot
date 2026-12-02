@@ -5,6 +5,9 @@
   "description": "A chat-first money agent whose spending limits are enforced on QoreChain.",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -14,6 +14,7 @@ import {
   verifyMandate,
 } from "@/lib/mandate";
 import { stopAllPlans } from "@/lib/plans";
+import { assertOwnerActionsOpen } from "@/lib/public-demo";
 import {
   agentExecute,
   fetchAgentLink,
@@ -58,6 +59,7 @@ export function normaliseProposal(p: RuleProposal): RuleProposal {
  * key with the matching spending rule. The mandate hash rides in the tx memo.
  */
 export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
+  assertOwnerActionsOpen("Changing the rule");
   const proposal = normaliseProposal(input);
   const vault = await vaultAddress();
   const { autopay } = await readState();
@@ -113,6 +115,7 @@ export async function approveRule(input: RuleProposal): Promise<LinkedRule> {
 
 /** The kill switch: the saver's wallet revokes the agent key on chain, effective next block. */
 export async function revokeAgent(): Promise<{ txHash: string }> {
+  assertOwnerActionsOpen("Revoking the agent");
   if (!(await fetchAgentLink())) throw new Error("Autopilot is already off");
   const res = await ownerBroadcast([await revokeAgentMsg()], {
     memo: "jumpa-autopilot revoke",
