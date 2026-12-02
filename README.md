@@ -165,8 +165,9 @@ Every address and transaction below is on `qorechain-diana` and opens in the
 | Keep a floor asks for 10.4 QOR; refused, then pauses itself and says why | **refused by chain**: per-tx limit | [`AE26E9E8…3CF8CD45`](https://explore.qore.network/tx/AE26E9E83F37E48F180A49089E8C7DEB793F667B66BE0F2CB70434403CF8CD45?network=testnet) |
 
 The rule live now: **2 QOR per save or payment**, **10 QOR a day**, only `deposit()` on the vault
-and `pay()` on AutoPay, agent key expiring 8 Dec 2026, 14:36 UTC. Mandate hash
-`0xd48f1d8f1d1f7f3642fa5b55bc97a8a3fe53a17550bd2019182649a3fe6896b8` is in the link tx memo.
+and `pay()` on AutoPay, agent key expiring 8 Dec 2026, 14:36 UTC. Signed on 2 Dec 2026, 14:20 UTC;
+mandate hash `0x268d13ca386c09316ebe10f129f266cb094f71f42c7db58dd2bb060b9916362e` is in the memo of link tx
+[`24D02CEE…3BF27CD387`](https://explore.qore.network/tx/24D02CEE17F1D1C5E89663A3EC4B80B89C4620EF786E9F255954EE3BF27CD387?network=testnet).
 
 ## Try it
 
