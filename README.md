@@ -4,6 +4,10 @@
 
 **A chat-first money agent that saves and pays for you, within limits enforced by QoreChain, not by the AI.**
 
+**Live demo:** [jumpa-autopilot-production.up.railway.app](https://jumpa-autopilot-production.up.railway.app)
+on QoreChain testnet. Every visitor shares one demo saver, so changing the rule, editing payees and
+revoking the agent are switched off there; chatting, saving and paying are live.
+
 You tell the agent what to save and who to pay, in plain words. It drafts a rule, you sign that
 rule with a post-quantum key, and the chain stores it. From then on the agent saves into your vault
 and pays the payees you approved, on its own: never more than the per-move cap, never more than the
